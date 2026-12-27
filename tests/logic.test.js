@@ -212,3 +212,33 @@ test('picture links: crest sizes, dark versions, league logos and kits', () => {
   assert.equal(L.kitUrl(undefined, '363'), '');
   assert.equal(parse().home.logo, '');
 });
+
+test('a followed team’s competitions are read from its schedule and added after the six leagues', async () => {
+  const { readFileSync } = await import('node:fs');
+  const load = (f) => JSON.parse(readFileSync(new URL(`./fixtures/${f}`, import.meta.url)));
+  const found = L.teamLeagues(load('schedule-fixtures.json'), load('schedule-results.json'));
+  assert.deepEqual(found.map((l) => l.id).sort(), ['club.friendly', 'eng.1', 'eng.fa', 'eng.league_cup', 'uefa.champions']);
+  assert.equal(found.find((l) => l.id === 'eng.fa').name, 'FA Cup');
+  assert.equal(found.find((l) => l.id === 'club.friendly').name, 'Friendlies');
+  assert.deepEqual(L.teamLeagues(null, {}, { events: [{ league: { slug: '../x', abbreviation: 'Bad' } }, { league: { slug: 'eng.fa' } }, {}] }), []);
+
+  L.setExtraLeagues(found, { 'eng.fa': 40 });
+  assert.deepEqual(L.LEAGUES.map((l) => l.id), ['eng.1', 'uefa.champions', 'esp.1', 'ita.1', 'ger.1', 'fra.1', 'eng.fa', 'eng.league_cup', 'club.friendly']);
+  assert.equal(L.LEAGUES.find((l) => l.id === 'eng.fa').logo, 40);
+  assert.match(L.leagueLogoUrl(L.LEAGUES.find((l) => l.id === 'eng.fa'), 60), /500\/40\.png/);
+  assert.equal(L.leagueLogoUrl(L.LEAGUES.find((l) => l.id === 'eng.league_cup'), 60), '');
+
+  // friendlies list only a followed team's matches; a competition no longer on the list is dropped
+  const cup = parse({ id: 'cup' }, 'eng.fa');
+  const mine = parse({ id: 'mine', homeId: '360' }, 'club.friendly');
+  const other = parse({ id: 'other' }, 'club.friendly');
+  assert.deepEqual(L.visible([cup, mine, other], new Set(['360'])).map((m) => m.id), ['cup', 'mine']);
+  assert.deepEqual(L.buildSections([cup], new Set()).map((s) => s.name), ['FA Cup']);
+  L.setExtraLeagues([]);
+  assert.equal(L.LEAGUES.length, 6);
+  assert.deepEqual(L.visible([cup, mine], new Set(['360'])), []);
+
+  assert.equal(L.logoId('https://a.espncdn.com/i/leaguelogos/soccer/500/40.png'), 40);
+  assert.equal(L.logoId('https://example.com/i/leaguelogos/soccer/500/40.png'), null);
+  assert.equal(L.logoId(undefined), null);
+});

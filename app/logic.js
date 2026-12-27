@@ -8,6 +8,42 @@ export const LEAGUES = [
   { id: 'fra.1', name: 'Ligue 1', logo: 9 },
 ];
 
+// The six above are always shown. Competitions that followed teams play in (cups, Europe) are added after them,
+// read from each team's own schedule, so they follow the team from season to season.
+const BASE = LEAGUES.length;
+const SLUG = /^[a-z0-9]+(\.[a-z0-9_]+)+$/;
+export function teamLeagues(...schedules) {
+  const out = new Map();
+  for (const s of schedules) for (const e of s?.events ?? []) {
+    const id = e?.league?.slug;
+    const name = e?.league?.abbreviation || e?.league?.name;
+    if (typeof id === 'string' && SLUG.test(id) && typeof name === 'string' && name && !out.has(id))
+      out.set(id, { id, name: id === 'club.friendly' ? 'Friendlies' : name.replace(/^English /, '') });
+  }
+  return [...out.values()];
+}
+// logos: league id -> logo number learned from the feed. own: only followed teams' matches are listed
+// (friendlies are one worldwide list with hundreds of matches).
+export function setExtraLeagues(list, logos = {}) {
+  LEAGUES.length = BASE;
+  for (const l of list ?? []) {
+    if (!l || !SLUG.test(l.id) || LEAGUES.some((x) => x.id === l.id)) continue;
+    LEAGUES.push({ id: l.id, name: String(l.name || l.id), logo: logos[l.id] ?? null, extra: true, own: l.id === 'club.friendly' });
+  }
+  return LEAGUES;
+}
+export const logoId = (href) => {
+  const n = typeof href === 'string' ? /^https:\/\/a\.espncdn\.com\/i\/leaguelogos\/soccer\/500\/(\d+)\.png$/.exec(href) : null;
+  return n ? Number(n[1]) : null;
+};
+// Matches worth listing: in a competition on the list, and for an 'own' competition only a followed team's.
+export function visible(matches, favourites) {
+  return matches.filter((m) => {
+    const l = LEAGUES.find((x) => x.id === m.league);
+    return Boolean(l) && (!l.own || favourites.has(m.home.id) || favourites.has(m.away.id));
+  });
+}
+
 // Crests and league logos come from the feed's own image host, which can resize them.
 // px is the size wanted in device pixels; dark asks for the version drawn for dark backgrounds (not every club has one).
 const IMAGES = 'https://a.espncdn.com';
