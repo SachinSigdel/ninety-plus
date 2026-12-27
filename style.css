@@ -20,7 +20,7 @@ body { background: var(--bg); color: var(--text); -webkit-text-size-adjust: 100%
 button { font: inherit; color: inherit; background: none; border: 0; padding: 0; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
 button:focus-visible { outline: 2px solid var(--live); outline-offset: -2px; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-ul { list-style: none; padding: 0; }
+ul, ol { list-style: none; padding: 0; }
 header, nav, main { max-width: 640px; margin: 0 auto; }
 
 /* ---------- day screen ---------- */
@@ -198,3 +198,47 @@ h3 { font: 700 17px/1.2 var(--display); padding: 0 20px 10px; }
 .track { grid-row: 2; display: flex; height: 6px; border-radius: 3px; background: var(--line); overflow: hidden; }
 .track.home { justify-content: flex-end; }
 .track i { height: 100%; border-radius: 3px; box-shadow: inset 0 0 0 1px var(--ring); }
+
+/* ---------- competitions: list on the day screen, and the competition screen ---------- */
+.more { display: flex; align-items: center; gap: 6px; min-height: 44px; margin: -12px 0; font: inherit; text-align: left; }
+.more i, .comp i { font-style: normal; font-size: 20px; line-height: 1; color: var(--dim); }
+.more:active, .comp:active { opacity: 0.6; }
+.comp { display: grid; grid-template-columns: 28px 1fr auto; align-items: center; gap: 12px; width: 100%; min-height: 54px; padding: 0 16px; text-align: left; border-bottom: 1px solid var(--bg); }
+.comp:last-child { border-bottom: 0; }
+.league.big { width: 28px; height: 28px; }
+.league-head { display: flex; align-items: center; gap: 14px; padding: 2px 20px 6px; min-height: 56px; }
+.league-head .league.big { width: 44px; height: 44px; }
+.league-head h1 { font-size: 28px; }
+.league-head p { margin-top: 2px; font-size: 14px; color: var(--dim); min-height: 18px; }
+#league section { margin-top: 18px; }
+#league section:first-child { margin-top: 6px; }
+h4 { padding: 12px 20px 8px; font-size: 14px; font-weight: 600; color: var(--dim); }
+
+.standings { width: 100%; border-collapse: collapse; table-layout: fixed; font-variant-numeric: tabular-nums; }
+.standings th, .standings td { height: 44px; padding: 0; text-align: center; font-size: 14px; font-weight: 400; border-bottom: 1px solid var(--bg); }
+.standings tbody tr:last-child > * { border-bottom: 0; }
+.standings thead th { height: 34px; font-size: 12px; color: var(--dim); }
+.standings td { color: var(--dim); }
+.standings .pos { width: 34px; color: var(--text); }
+.standings th:nth-child(n+3), .standings td:nth-child(n+3) { width: 27px; }
+.standings th:nth-child(7), .standings td:nth-child(7) { width: 36px; }
+.standings th:nth-child(8), .standings td:nth-child(8) { width: 40px; padding-right: 8px; }
+.standings .club-col { text-align: left; font-size: 15px; }
+.standings .club-col > span { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.standings .club-col > span > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.standings .club-col .kit { margin: 0 10px; }
+.standings .pts { color: var(--text); font: 800 15px/1 var(--display); }
+.standings .mine > *, .leaders .mine { background: var(--line); }
+.standings .mine .club-col { font-weight: 700; }
+
+.chips { display: flex; gap: 8px; padding: 6px 16px 12px; overflow-x: auto; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
+.chips::-webkit-scrollbar { display: none; }
+.chips button { flex: none; min-height: 44px; padding: 0 16px; border-radius: 22px; background: var(--row); border: 1px solid var(--line); font-size: 14px; font-weight: 600; color: var(--dim); white-space: nowrap; }
+.chips button[aria-pressed=true] { background: var(--text); border-color: var(--text); color: var(--bg); }
+.leaders li { display: grid; grid-template-columns: 34px 24px 1fr auto; align-items: center; gap: 10px; min-height: 58px; padding: 6px 16px 6px 0; border-bottom: 1px solid var(--bg); }
+.leaders li:last-child { border-bottom: 0; }
+.leaders .pos { text-align: center; font-size: 14px; color: var(--dim); font-variant-numeric: tabular-nums; }
+.leaders .who { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.leaders small { display: block; font-size: 13px; color: var(--dim); overflow: hidden; text-overflow: ellipsis; }
+.leaders b { font: 800 20px/1 var(--display); font-variant-numeric: tabular-nums; }
+.leaders .kit { justify-self: center; }
