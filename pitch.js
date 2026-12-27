@@ -23,7 +23,8 @@ export function pitchDots(side, end) {
   return dots;
 }
 
-// Black or white, whichever reads better on a kit colour like '#87cced'.
+// Black or white, whichever reads better on a kit colour like '#87cced'. Pure black: a softer dark
+// ink drops mid reds and greens below 4.5:1.
 export function inkOn(hex) {
   const m = /^#?([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(hex ?? '');
   if (!m) return '#ffffff';
@@ -32,7 +33,7 @@ export function inkOn(hex) {
     return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
   });
   const lum = 0.2126 * r + 0.7152 * g + 0.0722 * b;
-  return lum > 0.179 ? '#111111' : '#ffffff';
+  return lum > 0.179 ? '#000000' : '#ffffff';
 }
 
 // Bar lengths for one stat row, each 0 to 100 (percent of that team's half of the track).
