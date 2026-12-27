@@ -62,23 +62,31 @@ async function getJson(url) {
   } finally { clearTimeout(t); }
 }
 // Looks up each followed team's competitions once a day (its fixtures and its results), then reloads if the list changed.
-let syncing = false;
+let syncing = false, again = false;
 async function syncLeagues() {
-  if (applyLeagues()) refresh();
-  if (syncing) return;
+  if (applyLeagues()) reload();
+  if (syncing) { again = true; return; } // a team followed meanwhile is looked up when this pass ends
   syncing = true;
-  for (const id of [...favourites]) {
-    if (extra[id] && Date.now() - extra[id].at < DAY) continue;
-    try {
-      const base = `${FEED}/all/teams/${encodeURIComponent(id)}/schedule`;
-      const found = L.teamLeagues(...await Promise.all([getJson(`${base}?fixture=true`), getJson(base)]));
-      extra[id] = { at: Date.now(), leagues: found };
-    } catch { /* keep what was known; tried again next time the app opens */ }
-  }
+  do {
+    again = false;
+    for (const id of [...favourites]) {
+      if (extra[id] && Date.now() - extra[id].at < DAY) continue;
+      try {
+        const base = `${FEED}/all/teams/${encodeURIComponent(id)}/schedule`;
+        const found = L.teamLeagues(...await Promise.all([getJson(`${base}?fixture=true`), getJson(base)]));
+        extra[id] = { at: Date.now(), leagues: found };
+      } catch { /* keep what was known; tried again when the app comes back to the front or online */ }
+    }
+  } while (again);
   extra = Object.fromEntries(Object.entries(extra).filter(([id]) => favourites.has(id)));
   store.set('extra', extra);
   syncing = false;
-  if (applyLeagues()) refresh();
+  if (applyLeagues()) reload();
+}
+// The competition list changed: show it, and load what is missing without throwing away a load that is running.
+let listChanged = false;
+function reload() {
+  if (state.loading) { listChanged = true; render(); } else refresh({ full: false });
 }
 
 function saveDay(key) {
@@ -92,6 +100,7 @@ async function refresh({ full = true } = {}) {
   clearTimeout(timer);
   const id = ++run;
   const key = L.dayKey(state.day);
+  if (full) listChanged = false;
   let jobs = L.LEAGUES.flatMap((l) => L.feedDates(state.day).map((d) => ({ league: l, date: d, key: `${l.id}:${d}` })));
   // Between full loads, only ask about leagues with a match in play, or that failed or never loaded.
   if (!full) jobs = jobs.filter((j) => !state.parts[j.key] || state.failed.includes(j.key) || state.parts[j.key].some((m) => L.isActive(m)));
@@ -100,7 +109,7 @@ async function refresh({ full = true } = {}) {
   // Each league is shown as soon as it answers, so one slow feed does not hold back the rest.
   const results = await Promise.allSettled(jobs.map((j) => getPart(j.league.id, j.date).then((part) => {
     if (id !== run) return;
-    state.parts[j.key] = part;
+    state.parts[j.key] = L.visible(part, favourites); // of the worldwide friendlies only followed teams' are kept
     state.failed = state.failed.filter((k) => k !== j.key);
     seen.add(j.key);
     render();
@@ -111,6 +120,7 @@ async function refresh({ full = true } = {}) {
   state.failed = failed;
   if (jobs.length && !failed.length) state.updated = Date.now();
   if (failed.length < jobs.length) saveDay(key);
+  if (listChanged) { listChanged = false; refresh({ full: false }); return; }
   render();
   schedule();
 }
@@ -264,8 +274,9 @@ function row(m, keep = false) {
   return b;
 }
 
-const updatedAt = () => state.updated && new Date(state.updated).toLocaleString([], {
-  ...(L.dayKey(new Date(state.updated)) === L.dayKey(new Date()) ? {} : { day: 'numeric', month: 'short' }), hour: '2-digit', minute: '2-digit' });
+const clock = (at) => at && new Date(at).toLocaleString([], {
+  ...(L.dayKey(new Date(at)) === L.dayKey(new Date()) ? {} : { day: 'numeric', month: 'short' }), hour: '2-digit', minute: '2-digit' });
+const updatedAt = () => clock(state.updated);
 
 function notice() {
   const n = $('notice');
@@ -277,30 +288,45 @@ function notice() {
     const what = leagues.length === L.LEAGUES.length ? 'scores' : leagues.join(', ');
     text = `Couldn’t update ${what}. ${at ? `Last updated ${at}.` : 'Trying again.'}`;
   } else if (state.loading && !state.updated) text = 'Loading scores';
-  else if (at) text = `Updated ${at}`;
   if (n.textContent !== text) n.textContent = text;
   n.classList.toggle('warn', warn);
 }
 
-// The week strip: three days either side of the one on screen.
-let stripShows;
+// The date bar: a month back and three months ahead, scrolled sideways, with the chosen day kept in the middle.
+// It is built once (and again when the date changes or a day outside it is chosen); choosing a day only moves the marker.
+let stripBuilt, stripDay;
 function strip() {
   const today = new Date();
-  const shows = `${L.dayKey(state.day)} ${L.dayKey(today)}`;
-  if (shows === stripShows) return;
-  stripShows = shows;
-  const focused = $('strip').contains(document.activeElement);
-  $('strip').replaceChildren(...[-3, -2, -1, 0, 1, 2, 3].map((o) => {
-    const d = L.dayFromOffset(o, state.day);
-    const isToday = L.dayDiff(d, today) === 0;
-    const b = el('button', { className: isToday ? 'is-today' : '', ariaLabel: `${named(d)}, ${d.toLocaleDateString([], { day: 'numeric', month: 'long' })}`, onclick: () => show(d) },
-      el('small', { textContent: d.toLocaleDateString([], { weekday: 'short' }) }), el('b', { textContent: d.getDate() }));
-    if (o === 0) b.setAttribute('aria-current', 'date');
-    return b;
-  }));
-  // The day just chosen was rebuilt with the rest; keyboard and screen-reader focus stay on it.
-  if (focused) $('strip').querySelector('[aria-current]').focus({ preventScroll: true });
-  $('today').hidden = L.dayDiff(state.day, today) === 0;
+  const box = $('strip');
+  const diff = L.dayDiff(state.day, today);
+  const from = Math.min(-30, diff - 7), to = Math.max(90, diff + 7);
+  const built = `${L.dayKey(today)} ${from} ${to}`;
+  const fresh = built !== stripBuilt;
+  if (fresh) {
+    stripBuilt = built;
+    const focused = box.contains(document.activeElement);
+    box.replaceChildren(...Array.from({ length: to - from + 1 }, (_, i) => {
+      const d = L.dayFromOffset(from + i, today);
+      // The first of a month carries the month's name, so the bar says where you are after a long scroll.
+      const first = d.getDate() === 1;
+      const b = el('button', { className: `${from + i === 0 ? 'is-today' : ''}${first ? ' is-first' : ''}`, ariaLabel: `${named(d)}, ${d.toLocaleDateString([], { day: 'numeric', month: 'long' })}`, onclick: () => show(d) },
+        el('small', { textContent: d.toLocaleDateString([], first ? { month: 'short' } : { weekday: 'short' }) }), el('b', { textContent: d.getDate() }));
+      b.dataset.day = L.dayKey(d);
+      return b;
+    }));
+    if (focused) box.querySelector(`[data-day="${L.dayKey(state.day)}"]`)?.focus({ preventScroll: true });
+  }
+  const key = L.dayKey(state.day);
+  if (fresh || key !== stripDay) {
+    stripDay = key;
+    box.querySelector('[aria-current]')?.removeAttribute('aria-current');
+    const now = box.querySelector(`[data-day="${key}"]`);
+    if (now) {
+      now.setAttribute('aria-current', 'date');
+      box.scrollTo({ left: now.offsetLeft - (box.clientWidth - now.offsetWidth) / 2, behavior: fresh ? 'auto' : 'smooth' });
+    }
+  }
+  $('today').hidden = diff === 0;
 }
 
 let listShows; // what the list was last built from: an update that changes nothing leaves the rows alone
@@ -328,7 +354,9 @@ function render() {
     const count = el('small', {}, String(s.matches.length), el('span', { className: 'sr', textContent: s.matches.length === 1 ? ' match' : ' matches' }));
     const name = el('span', {}, s.logo ? leagueLogo(s) : null, s.name);
     if (s.id === 'mine' || s.own) return el('h2', {}, name, count);
-    return el('h2', {}, el('button', { className: 'more', ariaLabel: `${s.name}: fixtures, table and player stats`, onclick: () => league.open(s.id) }, name, el('i', { ariaHidden: 'true', textContent: '›' })), count);
+    const more = el('button', { className: 'more', ariaLabel: `${s.name}: fixtures, table and player stats`, onclick: () => league.open(s.id) }, name, el('i', { ariaHidden: 'true', textContent: '›' }));
+    more.dataset.id = `more-${s.id}`;
+    return el('h2', {}, more, count);
   };
   if (shows !== listShows) {
     listShows = shows;
@@ -354,10 +382,12 @@ function render() {
 const details = new Map(); // match id -> { data, failed, loading, state, at }
 let detailTimer = null;
 const stopDetails = () => { clearTimeout(detailTimer); detailTimer = null; };
-// Looked up in every loaded feed, not just the shown day, and the last copy is kept, so an open match cannot go missing.
+// Looked up in every loaded feed, not just the shown day, then in the competition screen's own matches (which it
+// keeps up to date while it is open), and the last copy is kept, so an open match cannot go missing.
+const held = (id) => Object.values(state.parts).flat().find((x) => x.id === id);
 function openMatch() {
   if (!state.openId) return null;
-  state.open = Object.values(state.parts).flat().find((x) => x.id === state.openId) ?? state.open;
+  state.open = held(state.openId) ?? league.match(state.openId) ?? state.open;
   return state.open;
 }
 
@@ -531,6 +561,7 @@ const TABS = [['timeline', 'Timeline'], ['lineups', 'Lineups'], ['stats', 'Stats
 
 // The open match may have moved on without the app knowing: its scores failed to load, or have not loaded since the day was shown.
 function behind(m) {
+  if (!held(m.id)) return (m.state === 'live' || L.isActive(m)) && league.late(m.league); // its scores come from the competition screen
   const mine = (k) => k.startsWith(`${m.league}:`);
   return (m.state === 'live' || L.isActive(m)) && (state.failed.some(mine) || ![...seen].some(mine));
 }
@@ -542,7 +573,7 @@ function drawSheet() {
   const sheet = $('sheet');
   const entry = details.get(m.id);
   // The day list's notice is covered by this screen, so a score that has stopped updating says so here.
-  const late = behind(m), at = updatedAt();
+  const late = behind(m), at = held(m.id) ? updatedAt() : clock(league.loadedAt(m.league));
   const stale = late ? (at ? `last updated ${at}` : 'not up to date') : '';
   const shows = JSON.stringify([m, stale, state.tab, favourites.has(m.home.id), favourites.has(m.away.id),
     entry?.data, entry?.failed, entry?.failed && entry.loading, catchingUp(entry)]);
@@ -553,7 +584,14 @@ function drawSheet() {
   const star = (s) => {
     const t = m[s], on = favourites.has(t.id);
     const b = el('button', { className: 'star', textContent: on ? '★ Following' : '☆ Follow', ariaPressed: String(on), ariaLabel: `Follow ${t.fullName}`,
-      onclick: () => { on ? favourites.delete(t.id) : favourites.add(t.id); store.set('favourites', [...favourites]); render(); syncLeagues(); league.redraw(); } });
+      onclick: () => {
+        on ? favourites.delete(t.id) : favourites.add(t.id);
+        store.set('favourites', [...favourites]);
+        // Friendlies are kept for followed teams only, so a newly followed team's are asked for again.
+        const own = Object.keys(state.parts).filter((k) => L.LEAGUES.some((l) => l.own && k.startsWith(`${l.id}:`)));
+        if (!on && own.length) { for (const k of own) delete state.parts[k]; reload(); }
+        render(); syncLeagues(); league.redraw();
+      } });
     b.dataset.focus = `star-${s}`;
     return b;
   };
@@ -615,7 +653,7 @@ $('sheet').addEventListener('close', () => {
   stopDetails();
   document.documentElement.style.overflow = league.isOpen() ? 'hidden' : '';
   // The row may have been redrawn while the match was open, which leaves the browser nothing to return focus to.
-  if (fromRow) $('list').querySelector(`[data-id="${CSS.escape(id)}"]`)?.focus({ preventScroll: true });
+  if (fromRow) $(league.isOpen() ? 'league' : 'list').querySelector(`[data-id="${CSS.escape(id)}"]`)?.focus({ preventScroll: true });
   newDay();
 });
 
@@ -629,13 +667,14 @@ document.addEventListener('visibilitychange', () => {
   syncLeagues();
   league.wake();
 });
-window.addEventListener('online', () => { retryPictures(true); refresh(); });
+window.addEventListener('online', () => { retryPictures(true); refresh(); syncLeagues(); league.wake(); });
 // iOS shows a pressed state (:active) only on pages that listen for touches.
 document.addEventListener('touchstart', () => {}, { passive: true });
 
 // Redraw everything: the pictures on screen depend on the kit list and on light or dark.
 const redraw = () => { listShows = sheetShows = null; render(); league.redraw(); };
-const league = setupLeague({ el, FEED, store, getJson, crest, leagueLogo, favourites, row: (m) => row(m, true), sheetOpen: () => Boolean(state.openId) });
+const league = setupLeague({ el, FEED, store, getJson, crest, leagueLogo, favourites, row: (m) => row(m, true), sheetOpen: () => Boolean(state.openId),
+  onMatches: () => { if (state.openId) { drawSheet(); syncDetails(); } } });
 fetch('kits.json').then((r) => (r.ok ? r.json() : {})).then((k) => { kits = k ?? {}; redraw(); }).catch(() => {});
 darkMode.addEventListener?.('change', redraw);
 
