@@ -1,12 +1,27 @@
 // Pure score logic: no DOM, no network.
 export const LEAGUES = [
-  { id: 'eng.1', name: 'Premier League' },
-  { id: 'uefa.champions', name: 'Champions League' },
-  { id: 'esp.1', name: 'La Liga' },
-  { id: 'ita.1', name: 'Serie A' },
-  { id: 'ger.1', name: 'Bundesliga' },
-  { id: 'fra.1', name: 'Ligue 1' },
+  { id: 'eng.1', name: 'Premier League', logo: 23 },
+  { id: 'uefa.champions', name: 'Champions League', logo: 2 },
+  { id: 'esp.1', name: 'La Liga', logo: 15 },
+  { id: 'ita.1', name: 'Serie A', logo: 12 },
+  { id: 'ger.1', name: 'Bundesliga', logo: 10 },
+  { id: 'fra.1', name: 'Ligue 1', logo: 9 },
 ];
+
+// Crests and league logos come from the feed's own image host, which can resize them.
+// px is the size wanted in device pixels; dark asks for the version drawn for dark backgrounds (not every club has one).
+const IMAGES = 'https://a.espncdn.com';
+const sized = (path, px, dark) => `${IMAGES}/combiner/i?img=${dark ? path.replace('/500/', '/500-dark/') : path}&h=${px}&w=${px}`;
+export function crestUrl(logo, px, dark = false) {
+  const path = typeof logo === 'string' && logo.startsWith(`${IMAGES}/i/teamlogos/`) && /\/500\/[\w-]+\.png$/.test(logo) ? logo.slice(IMAGES.length) : '';
+  return path ? sized(path, px, dark) : '';
+}
+export const leagueLogoUrl = (league, px, dark = false) => (league?.logo ? sized(`/i/leaguelogos/soccer/500/${league.logo}.png`, px, dark) : '');
+// Kit pictures are listed in kits.json by team id; the host serves a 250 px version at /small.
+export const kitUrl = (kits, teamId) => {
+  const url = kits?.[teamId];
+  return typeof url === 'string' && url.startsWith('https://r2.thesportsdb.com/images/') ? `${url}/small` : '';
+};
 
 const MIN = 60000;
 const pad = (n) => String(n).padStart(2, '0');
@@ -42,6 +57,7 @@ function team(c) {
     name: t.shortDisplayName || t.displayName || 'TBC',
     fullName: t.displayName || t.shortDisplayName || 'TBC',
     color: hex.test(t.color) ? `#${t.color}` : '#8a8fa3',
+    logo: typeof t.logo === 'string' ? t.logo : '',
     score: Number(c.score ?? 0),
     pens: c.shootoutScore == null ? null : Number(c.shootoutScore),
   };
@@ -156,4 +172,41 @@ export function detailDelay(m, lineupsKnown = false, now = Date.now()) {
   if (isActive(m, now)) return 30000;
   const k = Date.parse(m.kickoff);
   return m.state === 'soon' && !lineupsKnown && now >= k - 90 * MIN && now < k ? 60000 : null;
+}
+
+// The match to feature at the top of the day: one in play (a followed team's first), otherwise a followed
+// team's next match, otherwise its latest result. Null on a day with nothing live and no followed team.
+export function pickHero(matches, favourites) {
+  const fav = (m) => favourites.has(m.home.id) || favourites.has(m.away.id);
+  // Equal kick-offs are settled by league order and then name, so the choice does not depend on which feed answered first.
+  const league = (m) => LEAGUES.findIndex((l) => l.id === m.league);
+  const byKickoff = (a, b) => a.kickoff.localeCompare(b.kickoff) || league(a) - league(b) || a.home.name.localeCompare(b.home.name);
+  const favFirst = (a, b) => Number(fav(b)) - Number(fav(a)) || byKickoff(a, b);
+  const live = matches.filter((m) => m.state === 'live').sort(favFirst);
+  if (live.length) return live[0];
+  const mine = matches.filter(fav);
+  const soon = mine.filter((m) => m.state === 'soon').sort(byKickoff);
+  if (soon.length) return soon[0];
+  const done = mine.filter((m) => m.state === 'done').sort(byKickoff);
+  return done[done.length - 1] ?? mine[0] ?? null;
+}
+
+// The label in the corner of the scoreboard card. stale is the warning for a score that has stopped updating
+// ('last updated 19:58'); it is shown whatever the state, as a match still listed as to come may in fact be in play.
+export function pillLabel(m, stale = '') {
+  const label = m.state === 'soon' ? 'Kick-off' : statusLabel(m);
+  return stale ? `${label} · ${stale}` : label;
+}
+
+// How far through a live match is, 0 to 1, from the feed's clock text ("67'", "90'+4'"). Null when not live or unknown.
+// Full only in a shootout: stoppage time stops just short, and the wait for extra time shows 90 of 120 minutes.
+export function progress(m) {
+  if (m.state !== 'live') return null;
+  if (m.statusName === 'STATUS_HALFTIME') return 0.5;
+  if (m.statusName === 'STATUS_SHOOTOUT') return 1;
+  if (m.statusName === 'STATUS_END_OF_REGULATION') return 0.75;
+  const minute = parseInt(m.clock, 10);
+  if (!Number.isFinite(minute) || minute < 0) return null;
+  const length = minute > 90 || /EXTRA|OVERTIME/.test(m.statusName) ? 120 : 90;
+  return Math.min(0.97, minute / length);
 }
