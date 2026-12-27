@@ -1,4 +1,4 @@
-"""Draws the app icon: a football in the colours of Nepal's flag (crimson, blue, white).
+"""Draws the app icon: a football in the colours of Nepal's flag (crimson, blue, white), with the flag's moon and sun.
 
 The ball is a real one: a sphere divided into 12 pentagons and 20 hexagons, seen slightly from above.
 Run:  python3 make_icon.py
@@ -24,14 +24,40 @@ def turn(p, ax, ay):  # tilt the ball so one pentagon sits just off centre
     x, z = x * math.cos(ay) + z * math.sin(ay), -x * math.sin(ay) + z * math.cos(ay)
     return x, y, z
 
-# bring one pentagon to face the viewer, then tilt a little
-front = PENTAGONS[0]
-ax0 = math.atan2(front[1], front[2])
-p1 = turn(front, ax0, 0)
-ay0 = -math.atan2(p1[0], p1[2])
-place = lambda p: turn(turn(p, ax0, ay0), 0.30, 0.22)
+# Turn the ball so two neighbouring pentagons face the viewer, one above the other, as the moon and sun sit on the flag.
+dot = lambda p, q: sum(a * b for a, b in zip(p, q))
+cross = lambda p, q: (p[1] * q[2] - p[2] * q[1], p[2] * q[0] - p[0] * q[2], p[0] * q[1] - p[1] * q[0])
+top = PENTAGONS[0]
+bottom = next(q for q in PENTAGONS if abs(dot(top, q) - 1 / 5 ** 0.5) < 1e-9)
+zaxis = unit(tuple(a + b for a, b in zip(top, bottom)))
+down = tuple(b - a for a, b in zip(top, bottom))
+yaxis = unit(tuple(d - dot(down, zaxis) * z for d, z in zip(down, zaxis)))
+xaxis = cross(yaxis, zaxis)
+place = lambda p: turn((dot(p, xaxis), dot(p, yaxis), dot(p, zaxis)), 0.05, 0.16)
+MOON, SUN = place(top), place(bottom)
 PENTAGONS = [place(p) for p in PENTAGONS]
 HEXAGONS = [place(p) for p in HEXAGONS]
+
+def local(p, c):
+    """Where p lies on the ball's surface relative to centre c: (right, up) in radians."""
+    right = unit(tuple(x - dot((1, 0, 0), c) * k for x, k in zip((1, 0, 0), c)))
+    up = unit(tuple(x - dot((0, -1, 0), c) * k for x, k in zip((0, -1, 0), c)))
+    d = tuple(a - dot(p, c) * k for a, k in zip(p, c))
+    n = math.sqrt(dot(d, d)) or 1
+    a = math.acos(max(-1.0, min(1.0, dot(p, c))))
+    return a * dot(d, right) / n, a * dot(d, up) / n
+
+def emblem(p):
+    """True where the flag's white crescent moon (upper pentagon) or sun (lower pentagon) is painted."""
+    u, v = local(p, MOON)
+    if math.hypot(u, v + 0.03) < 0.19 and math.hypot(u, v - 0.075) > 0.165: return True  # horns up
+    u, v = local(p, SUN)
+    r = math.hypot(u, v)
+    if r < 0.21:
+        ray = abs((math.atan2(v, u) * 12 / (2 * math.pi)) % 1 - 0.5) * 2  # 0 at a ray's tip, 1 between rays
+        return r < 0.115 + 0.085 * (1 - ray)
+    return False
+
 LIGHT = unit((-0.45, -0.6, 0.7))
 
 def colour(x, y):
@@ -47,6 +73,7 @@ def colour(x, y):
     # each panel is the area nearest its centre; pentagons are the smaller panels, so their distance counts for more
     best = sorted([(ang(c) * 1.18, BLUE) for c in PENTAGONS] + [(ang(c), WHITE) for c in HEXAGONS])
     base = SEAM if best[1][0] - best[0][0] < 0.022 else best[0][1]
+    if base == BLUE and emblem(p): base = WHITE
     shade = 0.62 + 0.38 * max(0.0, sum(a * b for a, b in zip(p, LIGHT)))
     if rr > 0.955: base, shade = SEAM, 1  # outline
     return tuple(min(255, int(c * shade)) for c in base)
