@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+<rect width="512" height="512" fill="#dc143c"/>
+<g fill="none" stroke="#ffffff" stroke-width="15" stroke-linecap="round"><path d="M 56 64 Q 250 50 418 138"/><path d="M 34 166 Q 130 166 196 190"/><path d="M 28 262 L 172 262"/><path d="M 34 358 Q 130 358 196 334"/><path d="M 56 460 Q 250 474 418 386"/><path d="M 201.3 416.5 A 196 196 0 0 1 201.3 107.5"/><path d="M 112.8 419.7 A 262 262 0 0 1 112.8 104.3"/></g>
+<clipPath id="ball"><circle cx="322" cy="262" r="123"/></clipPath>
+<circle cx="322" cy="262" r="132" fill="#ffffff"/>
+<g clip-path="url(#ball)">
+<g fill="#dc143c" stroke="#dc143c" stroke-width="6" stroke-linejoin="round"><path d="M 322.0 214.0 L 367.7 247.2 L 350.2 300.8 L 293.8 300.8 L 276.3 247.2 Z"/><path d="M 322.0 174.0 L 356.5 161.8 L 360.8 117.1 L 283.2 117.1 L 287.5 161.8 Z"/><path d="M 405.7 234.8 L 428.0 263.8 L 471.8 254.1 L 447.8 180.3 L 406.7 198.2 Z"/><path d="M 373.7 333.2 L 353.0 363.4 L 375.8 402.0 L 438.6 356.4 L 408.8 322.8 Z"/><path d="M 270.3 333.2 L 235.2 322.8 L 205.4 356.4 L 268.2 402.0 L 291.0 363.4 Z"/><path d="M 238.3 234.8 L 237.3 198.2 L 196.2 180.3 L 172.2 254.1 L 216.0 263.8 Z"/></g>
+<g fill="none" stroke="#dc143c" stroke-width="8" stroke-linecap="round"><path d="M 322.0 214.0 L 322.0 174.0"/><path d="M 356.5 161.8 L 406.7 198.2"/><path d="M 367.7 247.2 L 405.7 234.8"/><path d="M 428.0 263.8 L 408.8 322.8"/><path d="M 350.2 300.8 L 373.7 333.2"/><path d="M 353.0 363.4 L 291.0 363.4"/><path d="M 293.8 300.8 L 270.3 333.2"/><path d="M 235.2 322.8 L 216.0 263.8"/><path d="M 276.3 247.2 L 238.3 234.8"/><path d="M 237.3 198.2 L 287.5 161.8"/></g>
+</g>
+</svg>
