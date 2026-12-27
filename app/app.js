@@ -1,6 +1,7 @@
 import * as L from './logic.js';
 import { parseSummary } from './match.js';
 import { pitchDots, inkOn, statBars, playerNotes } from './pitch.js';
+import { setupLeague } from './leagueview.js';
 
 const FEED = 'https://site.api.espn.com/apis/site/v2/sports/soccer';
 const $ = (id) => document.getElementById(id);
@@ -204,8 +205,8 @@ function picture(urls, cls, fallback) {
 const crest = (team, size, big = false) => picture(
   [darkMode.matches && L.crestUrl(team.logo, px(size), true), L.crestUrl(team.logo, px(size))],
   big ? 'crest big' : 'crest', () => kit(team, big ? 'kit big' : 'kit'));
-const leagueLogo = (league) => picture(
-  [darkMode.matches && L.leagueLogoUrl(league, px(20), true), L.leagueLogoUrl(league, px(20))], 'league', () => document.createTextNode(''));
+const leagueLogo = (league, size = 20) => picture(
+  [darkMode.matches && L.leagueLogoUrl(league, px(size), true), L.leagueLogoUrl(league, px(size))], size > 20 ? 'league big' : 'league', () => document.createTextNode(''));
 let kits = {};
 const jersey = (team) => picture([L.kitUrl(kits, team.id)], 'jersey', () => document.createTextNode(''));
 
@@ -248,13 +249,14 @@ function heroCard(m) {
   return b;
 }
 
-function row(m) {
+// keep: the match is not part of the day on screen (it was opened from a competition), so the row hands it over.
+function row(m, keep = false) {
   const side = (s) => {
     const reds = redCards(m, s);
     return el('div', { className: `side${lost(m, s) ? ' lost' : ''}` }, crest(m[s], 24), el('span', { textContent: m[s].name }),
       reds ? el('i', { className: 'reds', textContent: reds, ariaLabel: `${reds} red card${reds > 1 ? 's' : ''}` }) : null);
   };
-  const b = el('button', { className: `match is-${m.state}`, ariaLabel: L.spoken(m), onclick: () => openSheet(m.id) },
+  const b = el('button', { className: `match is-${m.state}`, ariaLabel: L.spoken(m), onclick: () => openSheet(m.id, keep ? m : null) },
     el('div', { className: 'when', textContent: L.statusLabel(m) }),
     el('div', { style: 'min-width:0' }, side('home'), side('away')),
     el('div', {}, scoreEl(m, 'home'), scoreEl(m, 'away')));
@@ -314,22 +316,34 @@ function render() {
   const sections = L.buildSections(matches().filter((m) => m !== hero), favourites);
   // Blank only for a first load with nothing to show yet; later loads keep the message that is there.
   const view = sections.length || hero ? 'rows' : state.loading && !state.updated && !state.failed.length ? 'blank' : state.failed.length ? 'error' : 'none';
-  const shows = JSON.stringify([view, hero, sections]);
+  const shows = JSON.stringify([view, hero, sections, L.LEAGUES]);
+  // Every competition, playing today or not, with its fixtures, table and player stats one tap away.
+  const competitions = () => el('section', { className: 'competitions' }, el('h2', {}, el('span', { textContent: 'Competitions' })),
+    el('div', { className: 'group' }, ...L.LEAGUES.filter((l) => !l.own).map((l) => {
+      const b = el('button', { className: 'comp', onclick: () => league.open(l.id) }, leagueLogo(l, 28), el('span', { textContent: l.name }), el('i', { ariaHidden: 'true', textContent: '›' }));
+      b.dataset.id = `league-${l.id}`;
+      return b;
+    })));
+  const heading = (s) => {
+    const count = el('small', {}, String(s.matches.length), el('span', { className: 'sr', textContent: s.matches.length === 1 ? ' match' : ' matches' }));
+    const name = el('span', {}, s.logo ? leagueLogo(s) : null, s.name);
+    if (s.id === 'mine' || s.own) return el('h2', {}, name, count);
+    return el('h2', {}, el('button', { className: 'more', ariaLabel: `${s.name}: fixtures, table and player stats`, onclick: () => league.open(s.id) }, name, el('i', { ariaHidden: 'true', textContent: '›' })), count);
+  };
   if (shows !== listShows) {
     listShows = shows;
     const focused = document.activeElement?.dataset?.id;
     if (view === 'rows') {
       $('list').replaceChildren(...(hero ? [heroCard(hero)] : []), ...sections.map((s) =>
-        el('section', {}, el('h2', {}, el('span', {}, s.logo ? leagueLogo(s) : null, s.name), el('small', {}, String(s.matches.length), el('span', { className: 'sr', textContent: s.matches.length === 1 ? ' match' : ' matches' }))),
-          el('div', { className: 'group' }, ...s.matches.map(row)))));
+        el('section', {}, heading(s), el('div', { className: 'group' }, ...s.matches.map((m) => row(m))))), competitions());
       if (focused) $('list').querySelector(`[data-id="${CSS.escape(focused)}"]`)?.focus({ preventScroll: true });
     } else if (view === 'blank') $('list').replaceChildren();
     else if (view === 'error') {
       $('list').replaceChildren(el('div', { className: 'empty' }, el('strong', { textContent: 'Scores aren’t available' }),
-        'Check your connection. The app keeps trying.', el('br'), el('button', { textContent: 'Try now', onclick: () => refresh() })));
+        'Check your connection. The app keeps trying.', el('br'), el('button', { textContent: 'Try now', onclick: () => refresh() })), competitions());
     } else {
       $('list').replaceChildren(el('div', { className: 'empty' }, el('strong', { textContent: 'No matches' }),
-        'None of your competitions play on this day.'));
+        'None of your competitions play on this day.'), competitions());
     }
   }
   if (state.openId) { drawSheet(); syncDetails(); }
@@ -539,7 +553,7 @@ function drawSheet() {
   const star = (s) => {
     const t = m[s], on = favourites.has(t.id);
     const b = el('button', { className: 'star', textContent: on ? '★ Following' : '☆ Follow', ariaPressed: String(on), ariaLabel: `Follow ${t.fullName}`,
-      onclick: () => { on ? favourites.delete(t.id) : favourites.add(t.id); store.set('favourites', [...favourites]); render(); syncLeagues(); } });
+      onclick: () => { on ? favourites.delete(t.id) : favourites.add(t.id); store.set('favourites', [...favourites]); render(); syncLeagues(); league.redraw(); } });
     b.dataset.focus = `star-${s}`;
     return b;
   };
@@ -580,10 +594,10 @@ function pickTab(id) {
 }
 
 let fromRow = false; // the row had keyboard or screen-reader focus when it opened the match
-function openSheet(id) {
+function openSheet(id, kept = null) {
   fromRow = document.activeElement?.dataset?.id === id;
   state.openId = id;
-  state.open = null;
+  state.open = kept;
   state.tab = 'timeline';
   sheetShows = null;
   drawSheet();
@@ -599,7 +613,7 @@ $('sheet').addEventListener('close', () => {
   const id = state.openId;
   state.openId = state.open = null;
   stopDetails();
-  document.documentElement.style.overflow = '';
+  document.documentElement.style.overflow = league.isOpen() ? 'hidden' : '';
   // The row may have been redrawn while the match was open, which leaves the browser nothing to return focus to.
   if (fromRow) $('list').querySelector(`[data-id="${CSS.escape(id)}"]`)?.focus({ preventScroll: true });
   newDay();
@@ -613,13 +627,15 @@ document.addEventListener('visibilitychange', () => {
   if (!newDay()) refresh();
   syncDetails(true);
   syncLeagues();
+  league.wake();
 });
 window.addEventListener('online', () => { retryPictures(true); refresh(); });
 // iOS shows a pressed state (:active) only on pages that listen for touches.
 document.addEventListener('touchstart', () => {}, { passive: true });
 
 // Redraw everything: the pictures on screen depend on the kit list and on light or dark.
-const redraw = () => { listShows = sheetShows = null; render(); };
+const redraw = () => { listShows = sheetShows = null; render(); league.redraw(); };
+const league = setupLeague({ el, FEED, store, getJson, crest, leagueLogo, favourites, row: (m) => row(m, true), sheetOpen: () => Boolean(state.openId) });
 fetch('kits.json').then((r) => (r.ok ? r.json() : {})).then((k) => { kits = k ?? {}; redraw(); }).catch(() => {});
 darkMode.addEventListener?.('change', redraw);
 

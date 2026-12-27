@@ -1,6 +1,6 @@
 // Keeps the app itself opening without a connection. Scores are saved by app.js.
-const CACHE = 'ninety-plus-7';
-const FILES = ['./', 'index.html', 'style.css', 'app.js', 'logic.js', 'match.js', 'pitch.js', 'manifest.webmanifest', 'icon-180.png', 'icon-512.png'];
+const CACHE = 'ninety-plus-10';
+const FILES = ['./', 'index.html', 'style.css', 'app.js', 'logic.js', 'match.js', 'pitch.js', 'league.js', 'leagueview.js', 'manifest.webmanifest', 'icon-180.png', 'icon-512.png'];
 self.addEventListener('install', (e) => {
   // The kit list is an extra: the app works without it, so a missing one must not stop the rest being saved.
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES).then(() => c.add('kits.json').catch(() => {}))).then(() => self.skipWaiting()));
