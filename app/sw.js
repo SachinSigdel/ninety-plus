@@ -1,9 +1,11 @@
 // Keeps the app itself opening without a connection. Scores are saved by app.js.
-const CACHE = 'ninety-plus-12';
+const CACHE = 'ninety-plus-13';
 const FILES = ['./', 'index.html', 'style.css', 'app.js', 'logic.js', 'match.js', 'pitch.js', 'league.js', 'leagueview.js', 'manifest.webmanifest', 'icon-180.png', 'icon-512.png'];
+// The host lets browsers reuse files for ten minutes; asking it to check each time makes an update show at once.
+const fresh = (url) => new Request(url, { cache: 'no-cache' });
 self.addEventListener('install', (e) => {
   // The kit list is an extra: the app works without it, so a missing one must not stop the rest being saved.
-  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES).then(() => c.add('kits.json').catch(() => {}))).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES.map(fresh)).then(() => c.add(fresh('kits.json')).catch(() => {}))).then(() => self.skipWaiting()));
 });
 self.addEventListener('activate', (e) => {
   e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k.startsWith('ninety-plus-') && k !== CACHE).map((k) => caches.delete(k))))
@@ -16,7 +18,7 @@ self.addEventListener('fetch', (e) => {
   if (e.request.method !== 'GET' || new URL(e.request.url).origin !== location.origin) return;
   const saved = () => caches.match(e.request, { ignoreSearch: true });
   let stored;
-  const net = fetch(e.request).then((r) => {
+  const net = fetch(e.request, { cache: 'no-cache' }).then((r) => {
     stalled = false;
     if (r.ok) { const copy = r.clone(); stored = caches.open(CACHE).then((c) => c.put(e.request, copy)); }
     return r;
