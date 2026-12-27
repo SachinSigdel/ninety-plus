@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Ninety Plus</title>
+<meta name="theme-color" content="#14131f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Ninety Plus">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-180.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <nav aria-label="Match day">
+    <button id="prev" aria-label="Previous day"></button>
+    <button id="today"><span id="dayname"></span><small id="daydate"></small></button>
+    <button id="next" aria-label="Next day"></button>
+  </nav>
+  <p id="notice" role="status"></p>
+</header>
+<main id="list"></main>
+<dialog id="sheet" aria-label="Match details"></dialog>
+<script type="module" src="app.js"></script>
+</body>
+</html>
