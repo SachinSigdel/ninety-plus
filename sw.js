@@ -1,5 +1,5 @@
 // Keeps the app itself opening without a connection. Scores are saved by app.js.
-const CACHE = 'ninety-plus-15';
+const CACHE = 'ninety-plus-16';
 const FILES = ['./', 'index.html', 'style.css', 'app.js', 'logic.js', 'match.js', 'pitch.js', 'league.js', 'leagueview.js', 'manifest.webmanifest', 'ball-180.png', 'ball-512.png'];
 // The host lets browsers reuse files for ten minutes; asking it to check each time makes an update show at once.
 const fresh = (url) => new Request(url, { cache: 'no-cache' });
