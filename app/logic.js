@@ -17,6 +17,10 @@ export function dayFromOffset(offset, now = new Date()) {
   return new Date(now.getFullYear(), now.getMonth(), now.getDate() + offset);
 }
 
+// Whole calendar days from b to a: -1 when a is the day before b.
+export const dayDiff = (a, b) =>
+  Math.round((Date.UTC(a.getFullYear(), a.getMonth(), a.getDate()) - Date.UTC(b.getFullYear(), b.getMonth(), b.getDate())) / 86400000);
+
 // The feed files matches by UTC date, so one local day can span two feed days.
 export function feedDates(day) {
   const start = new Date(day.getFullYear(), day.getMonth(), day.getDate());
@@ -96,6 +100,22 @@ export function statusLabel(m) {
   return /aet/i.test(m.short) ? 'AET' : 'FT';
 }
 
+// Has a score worth showing. A suspended or abandoned match counts once something happened in it.
+export const started = (m) => m.state === 'live' || m.state === 'done'
+  || (m.state === 'off' && (m.home.score + m.away.score > 0 || m.events.length > 0));
+
+// One line for a screen reader: 'Coventry 1, Chelsea 3, full time'.
+const SAY = { FT: 'full time', HT: 'half time', AET: 'after extra time', Pens: 'penalties' };
+export function spoken(m) {
+  const label = statusLabel(m);
+  const side = (t) => {
+    const reds = m.events.filter((e) => e.kind === 'red' && e.teamId === t.id).length;
+    return [t.name, started(m) ? ` ${t.score}` : '', started(m) && t.pens != null ? ` (${t.pens} on penalties)` : '',
+      reds ? `, ${reds} red card${reds > 1 ? 's' : ''}` : ''].join('');
+  };
+  return `${side(m.home)}, ${side(m.away)}, ${m.state === 'soon' ? `kick-off ${label}` : SAY[label] ?? label}`;
+}
+
 export const onDay = (matches, day) =>
   matches.filter((m) => dayKey(new Date(m.kickoff)) === dayKey(day));
 
@@ -114,12 +134,26 @@ export function buildSections(matches, favourites) {
 }
 
 // Live, or due to have started: worth asking the feed about right now.
+// A delayed or suspended match can start again at any moment, so it is watched like one that is due.
 export function isActive(m, now = Date.now()) {
   const k = Date.parse(m.kickoff);
   if (m.state === 'live') return true;
-  return m.state === 'soon' && now >= k - 2 * MIN && now <= k + 180 * MIN;
+  const due = m.state === 'soon' || m.statusName === 'STATUS_DELAYED' || m.statusName === 'STATUS_SUSPENDED';
+  return due && now >= k - 2 * MIN && now <= k + 180 * MIN;
 }
 
+// Fast while a match is live or due. Otherwise every five minutes, but never sleeping past the next kick-off.
 export function pollDelay(matches, now = Date.now()) {
-  return matches.some((m) => isActive(m, now)) ? 15000 : 5 * MIN;
+  if (matches.some((m) => isActive(m, now))) return 15000;
+  const waits = matches.filter((m) => m.state === 'soon').map((m) => Date.parse(m.kickoff) - 2 * MIN - now).filter((w) => w > 0);
+  return Math.max(1000, Math.min(5 * MIN, ...waits));
+}
+
+// How long to wait before fetching an open match's lineups and stats again; null when they are not about to change.
+// Before kick-off only the lineups can change, so that stops once both are known.
+export function detailDelay(m, lineupsKnown = false, now = Date.now()) {
+  if (m.state === 'off') return null;
+  if (isActive(m, now)) return 30000;
+  const k = Date.parse(m.kickoff);
+  return m.state === 'soon' && !lineupsKnown && now >= k - 90 * MIN && now < k ? 60000 : null;
 }

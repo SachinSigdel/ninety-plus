@@ -1,5 +1,5 @@
 // Keeps the app itself opening without a connection. Scores are saved by app.js.
-const CACHE = 'ninety-plus-2';
+const CACHE = 'ninety-plus-3';
 const FILES = ['./', 'index.html', 'style.css', 'app.js', 'logic.js', 'match.js', 'pitch.js', 'manifest.webmanifest', 'icon-180.png', 'icon-512.png'];
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES)).then(() => self.skipWaiting()));
@@ -8,10 +8,20 @@ self.addEventListener('activate', (e) => {
   e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k.startsWith('ninety-plus-') && k !== CACHE).map((k) => caches.delete(k))))
     .then(() => self.clients.claim()));
 });
+// The network first, so a new version shows at once. On a connection that is up but not delivering, the
+// saved copy is used after 2.5 s, and straight away for the other files of that launch.
+let stalled = false;
 self.addEventListener('fetch', (e) => {
   if (e.request.method !== 'GET' || new URL(e.request.url).origin !== location.origin) return;
-  e.respondWith(fetch(e.request).then((r) => {
-    if (r.ok) { const copy = r.clone(); e.waitUntil(caches.open(CACHE).then((c) => c.put(e.request, copy))); }
+  const saved = () => caches.match(e.request, { ignoreSearch: true });
+  let stored;
+  const net = fetch(e.request).then((r) => {
+    stalled = false;
+    if (r.ok) { const copy = r.clone(); stored = caches.open(CACHE).then((c) => c.put(e.request, copy)); }
     return r;
-  }).catch(() => caches.match(e.request, { ignoreSearch: true }).then((r) => r ?? Response.error())));
+  });
+  const late = new Promise((done) => setTimeout(done, stalled ? 0 : 2500)).then(saved)
+    .then((hit) => { if (hit) stalled = true; return hit ?? net; });
+  e.respondWith(Promise.race([net, late]).catch(() => saved().then((r) => r ?? Response.error())));
+  e.waitUntil(net.then(() => stored, () => {}));
 });

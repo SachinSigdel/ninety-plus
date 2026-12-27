@@ -1,0 +1,16 @@
+{
+  "formatVersion": 2,
+  "id": "local.ninetyplus.next-matches",
+  "name": "Ninety Plus Next Matches",
+  "version": "1.0.0",
+  "runtimeVersion": "1.0",
+  "minimumRuntimeVersion": "1.7",
+  "entry": "main.jsx",
+  "description": "The next matches of one football team.",
+  "supportedFamilies": ["systemSmall", "systemMedium", "systemLarge"],
+  "permissions": ["network", "storage"],
+  "networkDomains": ["site.api.espn.com"],
+  "settings": [
+    { "key": "team", "type": "text", "title": "Team", "placeholder": "For example: Chelsea", "maxLength": 40, "default": "" }
+  ]
+}

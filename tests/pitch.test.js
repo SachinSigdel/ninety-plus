@@ -43,9 +43,16 @@ test('rows of one to five stay inside the pitch and do not overlap', () => {
 test('ink colour suits the kit', () => {
   assert.equal(inkOn('#000000'), '#ffffff');
   assert.equal(inkOn('#144992'), '#ffffff');
-  assert.equal(inkOn('#ffffff'), '#111111');
-  assert.equal(inkOn('#87cced'), '#111111');
+  assert.equal(inkOn('#ffffff'), '#000000');
+  assert.equal(inkOn('#87cced'), '#000000');
   assert.equal(inkOn('nonsense'), '#ffffff');
+  // Mid reds and greens sit closest to the switch; every kit colour must still give a readable shirt number.
+  const lin = (h) => { const c = parseInt(h, 16) / 255; return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; };
+  for (const kit of ['#e62333', '#ef0107', '#ee2523', '#e03a3e', '#2e8b57', '#da020e', '#6cabdd', '#f0b323', '#7a263a']) {
+    const lum = 0.2126 * lin(kit.slice(1, 3)) + 0.7152 * lin(kit.slice(3, 5)) + 0.0722 * lin(kit.slice(5, 7));
+    const ink = inkOn(kit) === '#ffffff' ? 1 : 0;
+    assert.ok((Math.max(lum, ink) + 0.05) / (Math.min(lum, ink) + 0.05) >= 4.5, kit);
+  }
 });
 
 test('stat bars: shares for counts, own value for percentages, never NaN', () => {

@@ -4,8 +4,10 @@ import { pitchDots, inkOn, statBars, playerNotes } from './pitch.js';
 
 const FEED = 'https://site.api.espn.com/apis/site/v2/sports/soccer';
 const $ = (id) => document.getElementById(id);
-const state = { offset: 0, parts: {}, updated: null, failed: [], loading: false, openId: null, tab: 'timeline' };
+// day is the date on screen. It is fixed when chosen, so a match still in play at midnight stays where it is.
+const state = { day: L.dayFromOffset(0), parts: {}, updated: null, failed: [], loading: false, openId: null, open: null, tab: 'timeline' };
 let timer, run = 0, todayKey = L.dayKey(new Date());
+let seen = new Set(); // feeds that have answered since this day was shown
 
 // Storage can be full or unavailable; the app still works without it.
 const store = {
@@ -19,8 +21,7 @@ const el = (tag, props = {}, ...kids) => {
   n.append(...kids.filter((k) => k != null));
   return n;
 };
-const day = () => L.dayFromOffset(state.offset);
-const matches = () => L.onDay(Object.values(state.parts).flat(), day());
+const matches = () => L.onDay(Object.values(state.parts).flat(), state.day);
 
 // ---------- loading ----------
 async function getPart(league, date) {
@@ -43,19 +44,22 @@ function saveDay(key) {
 async function refresh({ full = true } = {}) {
   clearTimeout(timer);
   const id = ++run;
-  const key = L.dayKey(day());
-  let jobs = L.LEAGUES.flatMap((l) => L.feedDates(day()).map((d) => ({ league: l, date: d, key: `${l.id}:${d}` })));
+  const key = L.dayKey(state.day);
+  let jobs = L.LEAGUES.flatMap((l) => L.feedDates(state.day).map((d) => ({ league: l, date: d, key: `${l.id}:${d}` })));
   // Between full loads, only ask about leagues with a match in play, or that failed or never loaded.
   if (!full) jobs = jobs.filter((j) => !state.parts[j.key] || state.failed.includes(j.key) || state.parts[j.key].some((m) => L.isActive(m)));
   state.loading = true;
   render();
-  const results = await Promise.allSettled(jobs.map((j) => getPart(j.league.id, j.date)));
+  // Each league is shown as soon as it answers, so one slow feed does not hold back the rest.
+  const results = await Promise.allSettled(jobs.map((j) => getPart(j.league.id, j.date).then((part) => {
+    if (id !== run) return;
+    state.parts[j.key] = part;
+    state.failed = state.failed.filter((k) => k !== j.key);
+    seen.add(j.key);
+    render();
+  })));
   if (id !== run) return; // a newer load or another day took over
-  const failed = [];
-  results.forEach((r, i) => {
-    if (r.status === 'fulfilled') state.parts[jobs[i].key] = r.value;
-    else failed.push(jobs[i].key);
-  });
+  const failed = jobs.filter((j, i) => results[i].status === 'rejected').map((j) => j.key);
   state.loading = false;
   state.failed = failed;
   if (jobs.length && !failed.length) state.updated = Date.now();
@@ -70,32 +74,47 @@ function schedule() {
   if (document.hidden) return;
   const delay = state.failed.length ? 15000 : L.pollDelay(matches());
   timer = setTimeout(() => {
+    if (newDay()) return;
     const full = Date.now() - lastFull > 290000;
     if (full) lastFull = Date.now();
     refresh({ full });
   }, delay);
 }
 
-function show(offset) {
-  state.offset = offset;
-  const saved = store.get('days', {})[L.dayKey(day())];
+function show(day) {
+  state.day = day;
+  const saved = store.get('days', {})[L.dayKey(day)];
   state.parts = saved?.parts ?? {};
   state.updated = saved?.updated ?? null;
   state.failed = [];
+  seen = new Set();
   lastFull = Date.now();
   window.scrollTo(0, 0);
   refresh();
 }
 
+// After midnight, move on to the new Today. Not while the old one has a match on screen or in play:
+// that day stays up (now named Yesterday) until the match is over. True when the day was changed.
+function newDay() {
+  const now = L.dayKey(new Date());
+  if (now === todayKey) return false;
+  const wasToday = L.dayKey(state.day) === todayKey;
+  if (wasToday && (state.openId || matches().some((m) => L.isActive(m)))) return false;
+  todayKey = now;
+  if (wasToday) show(L.dayFromOffset(0));
+  return wasToday;
+}
+
 // ---------- drawing ----------
-const named = (offset) => {
+const named = (day) => {
+  const offset = L.dayDiff(day, new Date());
   if (offset === 0) return 'Today';
   if (offset === -1) return 'Yesterday';
   if (offset === 1) return 'Tomorrow';
-  return L.dayFromOffset(offset).toLocaleDateString([], { weekday: 'long' });
+  return day.toLocaleDateString([], { weekday: 'long' });
 };
-const brief = (offset) => offset === 0 ? 'Today' : L.dayFromOffset(offset).toLocaleDateString([], { weekday: 'short' });
-const started = (m) => m.state === 'live' || m.state === 'done';
+const brief = (day) => L.dayDiff(day, new Date()) === 0 ? 'Today' : day.toLocaleDateString([], { weekday: 'short' });
+const put = (id, text) => { const n = $(id); if (n.textContent !== text) n.textContent = text; };
 
 function lost(m, side) {
   if (m.state !== 'done') return false;
@@ -106,7 +125,7 @@ function lost(m, side) {
 
 function scoreEl(m, side) {
   const t = m[side];
-  if (!started(m)) return el('div', { className: 'score lost', textContent: '–' });
+  if (!L.started(m)) return el('div', { className: 'score lost', textContent: '–' });
   return el('div', { className: `score${lost(m, side) ? ' lost' : ''}` },
     t.pens != null ? el('small', { textContent: `(${t.pens}) ` }) : null, String(t.score));
 }
@@ -119,7 +138,7 @@ function row(m) {
     d.style.setProperty('--kit', m[s].color);
     return d;
   };
-  const b = el('button', { className: `match is-${m.state}`, onclick: () => openSheet(m.id) },
+  const b = el('button', { className: `match is-${m.state}`, ariaLabel: L.spoken(m), onclick: () => openSheet(m.id) },
     el('div', { className: 'when', textContent: L.statusLabel(m) }),
     el('div', { style: 'min-width:0' }, side('home'), side('away')),
     el('div', {}, scoreEl(m, 'home'), scoreEl(m, 'away')));
@@ -127,10 +146,12 @@ function row(m) {
   return b;
 }
 
+const updatedAt = () => state.updated && new Date(state.updated).toLocaleString([], {
+  ...(L.dayKey(new Date(state.updated)) === L.dayKey(new Date()) ? {} : { day: 'numeric', month: 'short' }), hour: '2-digit', minute: '2-digit' });
+
 function notice() {
   const n = $('notice');
-  const at = state.updated && new Date(state.updated).toLocaleString([], {
-    ...(L.dayKey(new Date(state.updated)) === L.dayKey(new Date()) ? {} : { day: 'numeric', month: 'short' }), hour: '2-digit', minute: '2-digit' });
+  const at = updatedAt();
   let text = '', warn = false;
   if (state.failed.length) {
     warn = true;
@@ -143,35 +164,48 @@ function notice() {
   n.classList.toggle('warn', warn);
 }
 
+let listShows; // what the list was last built from: an update that changes nothing leaves the rows alone
 function render() {
-  $('prev').textContent = `‹ ${brief(state.offset - 1)}`;
-  $('next').textContent = `${brief(state.offset + 1)} ›`;
-  $('dayname').textContent = named(state.offset);
-  $('daydate').textContent = day().toLocaleDateString([], { day: 'numeric', month: 'long' });
+  put('prev', `‹ ${brief(L.dayFromOffset(-1, state.day))}`);
+  put('next', `${brief(L.dayFromOffset(1, state.day))} ›`);
+  put('dayname', named(state.day));
+  put('daydate', state.day.toLocaleDateString([], { day: 'numeric', month: 'long' }));
   notice();
 
-  const focused = document.activeElement?.dataset?.id;
   const sections = L.buildSections(matches(), favourites);
-  if (sections.length) {
-    $('list').replaceChildren(...sections.map((s) =>
-      el('section', {}, el('h2', { textContent: s.name }), ...s.matches.map(row))));
-    if (focused) $('list').querySelector(`[data-id="${CSS.escape(focused)}"]`)?.focus({ preventScroll: true });
-  } else if (state.loading) $('list').replaceChildren();
-  else if (state.failed.length) {
-    $('list').replaceChildren(el('div', { className: 'empty' }, el('strong', { textContent: 'Scores aren’t available' }),
-      'Check your connection. The app keeps trying.', el('br'), el('button', { textContent: 'Try now', onclick: () => refresh() })));
-  } else {
-    $('list').replaceChildren(el('div', { className: 'empty' }, el('strong', { textContent: 'No matches' }),
-      'None of your six leagues play on this day.'));
+  // Blank only for a first load with nothing to show yet; later loads keep the message that is there.
+  const view = sections.length ? 'rows' : state.loading && !state.updated && !state.failed.length ? 'blank' : state.failed.length ? 'error' : 'none';
+  const shows = JSON.stringify([view, sections]);
+  if (shows !== listShows) {
+    listShows = shows;
+    const focused = document.activeElement?.dataset?.id;
+    if (view === 'rows') {
+      $('list').replaceChildren(...sections.map((s) =>
+        el('section', {}, el('h2', { textContent: s.name }), ...s.matches.map(row))));
+      if (focused) $('list').querySelector(`[data-id="${CSS.escape(focused)}"]`)?.focus({ preventScroll: true });
+    } else if (view === 'blank') $('list').replaceChildren();
+    else if (view === 'error') {
+      $('list').replaceChildren(el('div', { className: 'empty' }, el('strong', { textContent: 'Scores aren’t available' }),
+        'Check your connection. The app keeps trying.', el('br'), el('button', { textContent: 'Try now', onclick: () => refresh() })));
+    } else {
+      $('list').replaceChildren(el('div', { className: 'empty' }, el('strong', { textContent: 'No matches' }),
+        'None of your six leagues play on this day.'));
+    }
   }
   if (state.openId) { drawSheet(); syncDetails(); }
 }
 
 // ---------- match details: lineups and stats ----------
 // The detail download is large, so it only happens while a match is open.
-const details = new Map(); // match id -> { data, failed, loading, state }
-let detailTimer;
-const openMatch = () => matches().find((x) => x.id === state.openId);
+const details = new Map(); // match id -> { data, failed, loading, state, at }
+let detailTimer = null;
+const stopDetails = () => { clearTimeout(detailTimer); detailTimer = null; };
+// Looked up in every loaded feed, not just the shown day, and the last copy is kept, so an open match cannot go missing.
+function openMatch() {
+  if (!state.openId) return null;
+  state.open = Object.values(state.parts).flat().find((x) => x.id === state.openId) ?? state.open;
+  return state.open;
+}
 
 async function loadDetails(m) {
   const entry = details.get(m.id) ?? {};
@@ -186,6 +220,7 @@ async function loadDetails(m) {
     if (!r.ok) throw new Error(`HTTP ${r.status}`);
     entry.data = parseSummary(await r.json(), m.home.id, m.away.id);
     entry.failed = false;
+    entry.at = Date.now();
   } catch { entry.failed = true; }
   clearTimeout(t);
   entry.loading = false;
@@ -193,32 +228,53 @@ async function loadDetails(m) {
   if (state.openId === m.id) { drawSheet(); scheduleDetails(); }
 }
 
+// How long until the details are worth fetching again; null when they are not about to change.
+function detailWait(m, entry) {
+  if (entry?.failed) return 15000;
+  const { home, away } = entry?.data?.lineups ?? {};
+  return L.detailDelay(m, Boolean(home?.confirmed && away?.confirmed));
+}
+
 function scheduleDetails() {
-  clearTimeout(detailTimer);
+  stopDetails();
   const m = openMatch();
   if (!m || document.hidden) return;
   const entry = details.get(m.id);
-  if (!entry?.failed && !L.isActive(m)) return;
-  detailTimer = setTimeout(() => { const now = openMatch(); if (now) loadDetails(now); }, entry?.failed ? 15000 : 30000);
+  const wait = detailWait(m, entry);
+  if (wait === null || entry?.loading) return;
+  detailTimer = setTimeout(() => { detailTimer = null; const now = openMatch(); if (now) loadDetails(now); }, wait);
 }
 
 // Called after every scores update: fetch details the first time, and again when the match kicks off or ends.
-function syncDetails() {
+// On opening a match or coming back to the app (reopened), also when they failed or have had time to change.
+function syncDetails(reopened) {
   const m = openMatch();
   if (!m) return;
   const entry = details.get(m.id);
-  if (!entry || (!entry.loading && entry.state !== m.state)) loadDetails(m);
+  const aged = reopened && (entry?.failed || (detailWait(m, entry) !== null && Date.now() - entry?.at > 20000));
+  if (!entry || (!entry.loading && (entry.state !== m.state || aged))) loadDetails(m);
+  else if (!detailTimer) scheduleDetails(); // keeps the repeat going, and starts it when lineups come due
 }
 
-const note = (text, retry) => el('p', { className: 'foot' }, text,
-  retry ? el('button', { className: 'link', textContent: 'Try again', onclick: () => { const m = openMatch(); if (m) loadDetails(m); } }) : null);
+function note(text, retry, busy) {
+  const again = retry ? el('button', { className: 'link', textContent: busy ? 'Trying again' : 'Try again', ariaDisabled: String(Boolean(busy)),
+    onclick: () => { const m = openMatch(); if (m) loadDetails(m); } }) : null;
+  if (again) again.dataset.focus = 'retry';
+  return el('p', { className: 'foot' }, text, again);
+}
+// Lineups or stats loaded a while ago are being fetched again (not the routine repeat, which would flicker).
+const catchingUp = (entry) => Boolean(entry?.loading && entry.data && !entry.failed && Date.now() - entry.at > 120000);
+// The line above lineups or stats loaded earlier, when they could not be refreshed or are catching up.
+const older = (entry, what) => entry.failed ? note(`Couldn’t refresh. Showing the ${what} loaded earlier. `, true, entry.loading)
+  : catchingUp(entry) ? note('Updating') : null;
 
 function marks(p) {
+  const mark = (cls, label, text = '') => el('i', { className: `mark ${cls}`, role: 'img', ariaLabel: label, textContent: text });
   const out = [];
-  if (p.goals) out.push(el('i', { className: 'mark goal', textContent: p.goals > 1 ? p.goals : '' }));
-  if (p.ownGoals) out.push(el('i', { className: 'mark goal own', textContent: 'OG' }));
-  if (p.yellow) out.push(el('i', { className: 'mark yellow' }));
-  if (p.red) out.push(el('i', { className: 'mark red' }));
+  if (p.goals) out.push(mark('goal', p.goals > 1 ? `${p.goals} goals` : 'Goal', p.goals > 1 ? p.goals : ''));
+  if (p.ownGoals) out.push(mark('goal own', p.ownGoals > 1 ? `${p.ownGoals} own goals` : 'Own goal', 'OG'));
+  if (p.yellow) out.push(mark('yellow', 'Yellow card'));
+  if (p.red) out.push(mark('red', 'Sent off'));
   return out;
 }
 
@@ -237,28 +293,32 @@ function dot(d, kit) {
 
 function benchList(team, side) {
   if (!side?.bench.length) return null;
+  const moves = (p, on, off) => [p.on === null ? null : `${on} ${p.on}`.trim(), p.off === null ? null : `${off} ${p.off}`.trim()].filter(Boolean);
   return el('section', { className: 'bench' }, el('h3', { textContent: `${team.name} substitutes` }),
     el('ul', {}, ...side.bench.map((p) => el('li', { className: p.on === null ? 'unused' : '' },
       el('span', { className: 'num', textContent: p.number }),
       el('span', { className: 'who', textContent: p.name }, ...marks(p)),
-      el('span', { className: 'min', textContent: p.on === null ? '' : `↑ ${p.on}`.trim(), ariaLabel: p.on === null ? 'not used' : `came on ${p.on}`.trim() })))));
+      el('span', { className: 'min', textContent: moves(p, '↑', '↓').join(' '), ariaLabel: moves(p, 'came on', 'went off').join(', ') || 'not used' })))));
 }
 
 function lineupsPanel(m, entry) {
   const data = entry?.data;
   const { home, away } = data?.lineups ?? {};
   if (!home && !away) {
-    if (!data && entry?.failed) return [note('Couldn’t load the lineups. ', true)];
+    if (!data && entry?.failed) return [note('Couldn’t load the lineups. ', true, entry.loading)];
     if (!data) return [note('Loading lineups')];
     return [note(m.state === 'soon' ? 'Lineups aren’t out yet. They usually appear about an hour before kick-off.' : 'No lineups are available for this match.')];
   }
   const head = (team, side, where) => el('div', { className: `side-head ${where}` }, el('b', { textContent: team.fullName }),
     el('span', { textContent: side ? [side.formation, side.confirmed ? '' : 'incomplete'].filter(Boolean).join(' · ') : 'lineup not available' }));
+  // Each side is its own named group, so a screen reader says whose players follow.
+  const starters = (team, side, end) => side && el('div', { role: 'group', ariaLabel: `${team.fullName} starters` },
+    ...pitchDots(side, end).map((d) => dot(d, team.color)));
   const pitch = el('div', { className: 'pitch', role: 'group', ariaLabel: 'Starting lineups' },
     el('i', { className: 'box top' }), el('i', { className: 'box bottom' }), el('i', { className: 'circle' }),
-    ...pitchDots(home, 'top').map((d) => dot(d, m.home.color)), ...pitchDots(away, 'bottom').map((d) => dot(d, m.away.color)));
+    starters(m.home, home, 'top'), starters(m.away, away, 'bottom'));
   return [
-    entry.failed ? note('Couldn’t refresh. Showing the lineups loaded earlier. ', true) : null,
+    older(entry, 'lineups'),
     head(m.home, home, 'top'), pitch, head(m.away, away, 'bottom'),
     el('p', { className: 'key' }, el('i', { className: 'mark goal' }), 'Goal', el('i', { className: 'mark yellow' }), 'Yellow', el('i', { className: 'mark red' }), 'Red',
       el('i', { className: 'swap', textContent: '↓' }), 'Went off', el('i', { className: 'swap', textContent: '↑' }), 'Came on'),
@@ -269,7 +329,7 @@ function lineupsPanel(m, entry) {
 function statsPanel(m, entry) {
   const data = entry?.data;
   if (!data?.stats.length) {
-    if (!data && entry?.failed) return [note('Couldn’t load the stats. ', true)];
+    if (!data && entry?.failed) return [note('Couldn’t load the stats. ', true, entry.loading)];
     if (!data) return [note('Loading stats')];
     return [note(m.state === 'soon' ? 'Stats appear once the match starts.' : 'No stats are available for this match.')];
   }
@@ -279,13 +339,15 @@ function statsPanel(m, entry) {
     return el('span', { className: `track ${cls}` }, fill);
   };
   return [
-    entry.failed ? note('Couldn’t refresh. Showing the stats loaded earlier. ', true) : null,
+    older(entry, 'stats'),
     el('div', { className: 'legend' }, el('span', {}, chip(m.home), m.home.name), el('span', {}, m.away.name, chip(m.away))),
     el('ul', { className: 'stats' }, ...data.stats.map((s) => {
       const b = statBars(s);
       const lead = (x, y) => (x > y ? 'lead' : '');
-      return el('li', {}, el('b', { className: lead(s.home, s.away), textContent: s.homeText }), el('span', { textContent: s.label }),
-        el('b', { className: lead(s.away, s.home), textContent: s.awayText }), bar(b.home, m.home, 'home'), bar(b.away, m.away, 'away'));
+      // Position alone says which number is whose, so a screen reader gets the row as one sentence instead.
+      return el('li', {}, el('b', { className: lead(s.home, s.away), textContent: s.homeText, ariaHidden: 'true' }), el('span', { textContent: s.label, ariaHidden: 'true' }),
+        el('b', { className: lead(s.away, s.home), textContent: s.awayText, ariaHidden: 'true' }), bar(b.home, m.home, 'home'), bar(b.away, m.away, 'away'),
+        el('span', { className: 'sr', textContent: `${s.label}: ${m.home.name} ${s.homeText}, ${m.away.name} ${s.awayText}` }));
     })),
   ];
 }
@@ -301,19 +363,34 @@ function timelinePanel(m) {
       el('div', {}, e.player || word[e.kind], el('small', { textContent: info })));
   });
   const empty = m.state === 'soon' ? 'Goals and cards appear here once the match starts.'
-    : started(m) ? 'No goals or cards.' : null;
+    : L.started(m) ? 'No goals or cards.' : null;
   return [
     events.length ? el('ul', { className: 'events' }, ...events) : empty && note(empty),
-    note([L.LEAGUES.find((l) => l.id === m.league).name, `Kick-off ${L.kickoffTime(m)}`, m.venue].filter(Boolean).join(' · ')),
+    note([L.LEAGUES.find((l) => l.id === m.league).name, `${m.state === 'off' && !L.started(m) ? 'Was due' : 'Kick-off'} ${L.kickoffTime(m)}`, m.venue].filter(Boolean).join(' · ')),
   ];
 }
 
 const TABS = [['timeline', 'Timeline'], ['lineups', 'Lineups'], ['stats', 'Stats']];
 
+// The open match may have moved on without the app knowing: its scores failed to load, or have not loaded since the day was shown.
+function behind(m) {
+  const mine = (k) => k.startsWith(`${m.league}:`);
+  return (m.state === 'live' || L.isActive(m)) && (state.failed.some(mine) || ![...seen].some(mine));
+}
+
+let sheetShows; // what the match screen was last built from, as for the list
 function drawSheet() {
   const m = openMatch();
   if (!m) return;
   const sheet = $('sheet');
+  const entry = details.get(m.id);
+  // The day list's notice is covered by this screen, so a score that has stopped updating says so here.
+  const late = behind(m), at = updatedAt();
+  const status = late ? `${L.statusLabel(m)} · ${at ? `last updated ${at}` : 'not up to date'}` : L.statusLabel(m);
+  const shows = JSON.stringify([m, status, state.tab, favourites.has(m.home.id), favourites.has(m.away.id),
+    entry?.data, entry?.failed, entry?.failed && entry.loading, catchingUp(entry)]);
+  if (shows === sheetShows) return;
+  sheetShows = shows;
   const top = sheet.scrollTop;
   const focus = document.activeElement?.dataset?.focus;
   const teamRow = (s) => {
@@ -327,7 +404,7 @@ function drawSheet() {
   close.dataset.focus = 'close';
   const tabs = el('div', { className: 'tabs', role: 'tablist', ariaLabel: 'Match details' }, ...TABS.map(([id, text]) => {
     const b = el('button', { role: 'tab', id: `tab-${id}`, textContent: text, ariaSelected: String(state.tab === id), tabIndex: state.tab === id ? 0 : -1,
-      onclick: () => { state.tab = id; drawSheet(); } });
+      onclick: () => pickTab(id) });
     b.setAttribute('aria-controls', 'panel');
     b.dataset.focus = `tab-${id}`;
     return b;
@@ -336,45 +413,68 @@ function drawSheet() {
     const step = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
     if (!step) return;
     const i = TABS.findIndex(([id]) => id === state.tab);
-    state.tab = TABS[(i + step + TABS.length) % TABS.length][0];
-    drawSheet();
+    pickTab(TABS[(i + step + TABS.length) % TABS.length][0]);
     sheet.querySelector(`#tab-${state.tab}`).focus();
   };
-  const entry = details.get(m.id);
   const body = state.tab === 'lineups' ? lineupsPanel(m, entry) : state.tab === 'stats' ? statsPanel(m, entry) : timelinePanel(m);
   const panel = el('div', { id: 'panel', role: 'tabpanel', className: `panel ${state.tab}` }, ...body);
   panel.setAttribute('aria-labelledby', `tab-${state.tab}`);
   sheet.replaceChildren(
-    el('div', { className: 'bar' }, close, el('span', { className: m.state === 'live' ? 'now' : '', textContent: L.statusLabel(m) })),
+    el('div', { className: 'bar' }, close, el('span', { className: m.state === 'live' && !late ? 'now' : '', textContent: status })),
     teamRow('home'), teamRow('away'), tabs, panel);
   sheet.scrollTop = top;
   if (focus) sheet.querySelector(`[data-focus="${focus}"]`)?.focus({ preventScroll: true });
 }
 
-function openSheet(id) {
-  state.openId = id;
-  state.tab = 'timeline';
+// A newly picked tab starts at its top, just under the pinned tab bar, not at the old tab's scroll position.
+function pickTab(id) {
+  if (id === state.tab) return;
+  state.tab = id;
   drawSheet();
-  $('sheet').showModal();
-  $('sheet').scrollTop = 0;
-  document.documentElement.style.overflow = 'hidden';
-  syncDetails();
-  scheduleDetails();
+  const sheet = $('sheet');
+  const top = sheet.querySelector('#panel').offsetTop - sheet.querySelector('.tabs').offsetHeight;
+  if (sheet.scrollTop > top) sheet.scrollTop = top;
 }
-$('sheet').addEventListener('close', () => { state.openId = null; clearTimeout(detailTimer); document.documentElement.style.overflow = ''; });
 
-$('prev').onclick = () => show(state.offset - 1);
-$('next').onclick = () => show(state.offset + 1);
-$('today').onclick = () => show(0);
+let fromRow = false; // the row had keyboard or screen-reader focus when it opened the match
+function openSheet(id) {
+  fromRow = document.activeElement?.dataset?.id === id;
+  state.openId = id;
+  state.open = null;
+  state.tab = 'timeline';
+  sheetShows = null;
+  drawSheet();
+  const sheet = $('sheet');
+  sheet.showModal();
+  // Focus goes to the screen itself, not its first button: iOS would draw a focus ring on that after a tap.
+  sheet.focus({ preventScroll: true });
+  sheet.scrollTop = 0;
+  document.documentElement.style.overflow = 'hidden';
+  syncDetails(true);
+}
+$('sheet').addEventListener('close', () => {
+  const id = state.openId;
+  state.openId = state.open = null;
+  stopDetails();
+  document.documentElement.style.overflow = '';
+  // The row may have been redrawn while the match was open, which leaves the browser nothing to return focus to.
+  if (fromRow) $('list').querySelector(`[data-id="${CSS.escape(id)}"]`)?.focus({ preventScroll: true });
+  newDay();
+});
+
+const goTo = (offset) => show(L.dayFromOffset(offset, state.day));
+$('prev').onclick = () => goTo(-1);
+$('next').onclick = () => goTo(1);
+$('today').onclick = () => { todayKey = L.dayKey(new Date()); show(L.dayFromOffset(0)); };
 
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden) { clearTimeout(timer); clearTimeout(detailTimer); return; }
-  const now = L.dayKey(new Date());
-  if (now !== todayKey) { todayKey = now; show(0); } else refresh();
-  const m = openMatch();
-  if (m && (L.isActive(m) || details.get(m.id)?.failed)) loadDetails(m);
+  if (document.hidden) { clearTimeout(timer); stopDetails(); return; }
+  if (!newDay()) refresh();
+  syncDetails(true);
 });
 window.addEventListener('online', () => refresh());
+// iOS shows a pressed state (:active) only on pages that listen for touches.
+document.addEventListener('touchstart', () => {}, { passive: true });
 
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
-show(0);
+show(L.dayFromOffset(0));
