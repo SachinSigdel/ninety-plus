@@ -1,0 +1,873 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Ninety Plus · Floodlight</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Ninety Plus">
+<meta name="theme-color" content="#040907">
+<meta name="format-detection" content="telephone=no">
+<style>
+/* ==========================================================================
+   NINETY PLUS · direction "FLOODLIGHT"
+   A night match under the lights. Static mockup, no network, iOS 16 safe.
+   ========================================================================== */
+@font-face{
+  font-family:"NP Led";
+  src:local("Impact"),local("AvenirNextCondensed-Heavy"),local("Avenir Next Condensed Heavy"),local("DINCondensed-Bold");
+}
+:root{
+  --ink:#040907;          /* night sky / page */
+  --board:#030504;        /* scoreboard black */
+  --turf-a:#0c2a1c;       /* mown stripe, dark */
+  --turf-b:#103322;       /* mown stripe, light */
+  --chalk:#f4f1e2;        /* painted line / primary text */
+  --mute:#a7b5a6;         /* secondary text, 6.5:1 on turf */
+  --lamp:#fff3b8;         /* floodlight white-yellow */
+  --lamp-hot:#ffe27a;     /* LED lamp */
+  --flare:#ff6a2b;        /* the one hot accent: pyro flare orange */
+  --yc:#ffd21f;
+  --rc:#ff3b30;
+  --f-cond:"Avenir Next Condensed","DIN Condensed","Arial Narrow",sans-serif;
+  --f-body:"Avenir Next",-apple-system,"Helvetica Neue",Helvetica,sans-serif;
+  --f-led:"NP Led",Impact,"Avenir Next Condensed","Arial Narrow",sans-serif;
+  --jersey:polygon(0 24%,28% 0,40% 0,50% 12%,60% 0,72% 0,100% 24%,88% 46%,77% 38%,77% 100%,23% 100%,23% 38%,12% 46%);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%;background:#010302}
+body{
+  font-family:var(--f-body);font-size:16px;line-height:1.3;color:var(--chalk);
+  background:#010302;overflow:hidden;
+  -webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent;
+  -webkit-user-select:none;user-select:none;
+}
+button{
+  font:inherit;color:inherit;background:none;border:0;border-radius:0;text-align:inherit;
+  cursor:pointer;-webkit-appearance:none;appearance:none;touch-action:manipulation;
+}
+button:focus-visible{outline:2px solid var(--lamp);outline-offset:-2px}
+[hidden]{display:none !important}
+h1,h2,h3{font-weight:inherit;font-size:inherit}
+ol,ul{list-style:none}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.ic{display:inline-block;width:14px;height:14px;flex:none;vertical-align:-2px}
+
+/* ---------- app frame ---------- */
+#app{
+  position:fixed;top:0;bottom:0;left:0;right:0;margin:0 auto;max-width:430px;
+  background:var(--ink);overflow:hidden;
+}
+@media (min-width:600px) and (min-height:780px){
+  /* desktop review: show the true iPhone 8 Plus viewport */
+  #app{top:50%;bottom:auto;width:414px;height:736px;margin-top:-368px;border-radius:4px;
+    box-shadow:0 0 0 1px #26302b,0 30px 90px rgba(0,0,0,.7)}
+}
+
+/* ---------- shared atoms ---------- */
+/* kit chip: a tiny jersey, always outlined in chalk so near-black kits stay visible */
+.kit{
+  position:relative;display:inline-block;flex:none;width:22px;height:22px;
+  background:rgba(244,241,226,.92);
+  -webkit-clip-path:var(--jersey);clip-path:var(--jersey);
+}
+.kit::after{
+  content:"";position:absolute;top:0;left:0;right:0;bottom:0;background:var(--kit,#777);
+  -webkit-clip-path:var(--jersey);clip-path:var(--jersey);transform:scale(.8);
+}
+/* cards: yellow is a plain rectangle, red carries a white pip (shape, not only colour) */
+.card{display:inline-block;flex:none;width:10px;height:13px;border-radius:2px;transform:rotate(8deg)}
+.card.y{background:var(--yc)}
+.card.r{background:radial-gradient(circle,#fff 0,#fff 2px,var(--rc) 2.6px)}
+
+/* LED dot-matrix numerals: dim solid under-layer + lit dots on top */
+.led{
+  position:relative;display:inline-block;
+  font-family:var(--f-led);font-weight:400;font-size:var(--led,104px);line-height:.9;
+  color:transparent;letter-spacing:0;white-space:nowrap;
+}
+.led::before,.led::after{content:attr(data-n);position:absolute;left:0;top:0}
+.led::before{color:rgba(255,226,122,.3)}
+.led::after{
+  color:var(--lamp-hot);
+  -webkit-mask-image:radial-gradient(circle closest-side,#000 0,#000 74%,rgba(0,0,0,0) 92%);
+  mask-image:radial-gradient(circle closest-side,#000 0,#000 74%,rgba(0,0,0,0) 92%);
+  -webkit-mask-size:var(--dot,5px) var(--dot,5px);mask-size:var(--dot,5px) var(--dot,5px);
+}
+.led-score{position:relative;display:flex;align-items:center;justify-content:center;gap:8px;padding:0 2px}
+.led-score::before{
+  content:"";position:absolute;left:-14%;right:-14%;top:-10%;bottom:-10%;pointer-events:none;
+  background:radial-gradient(closest-side,rgba(255,226,122,.2),rgba(255,226,122,0));
+}
+.led-sep{
+  position:relative;flex:none;width:10px;height:44px;
+  background:
+    radial-gradient(circle closest-side,#ffe27a 0,#ffe27a 78%,rgba(255,226,122,0) 100%) 50% 0/10px 10px no-repeat,
+    radial-gradient(circle closest-side,#ffe27a 0,#ffe27a 78%,rgba(255,226,122,0) 100%) 50% 100%/10px 10px no-repeat;
+}
+.led-sep.blink{animation:blink 2s ease-in-out infinite}
+.led-sep.dash{width:16px;height:8px;border-radius:1px;background:#ffe27a}
+@keyframes blink{0%,45%{opacity:1}55%,100%{opacity:.18}}
+
+/* ==========================================================================
+   DAY SCREEN
+   ========================================================================== */
+.day{position:absolute;top:0;left:0;right:0;bottom:0;display:flex;flex-direction:column}
+.safe-top{flex:none;height:env(safe-area-inset-top,0px);background:var(--ink)}
+.d-scroll{
+  position:relative;flex:1;min-height:0;overflow-x:hidden;overflow-y:auto;
+  -webkit-overflow-scrolling:touch;overscroll-behavior-y:contain;
+}
+
+/* the night sky: two rigs, two beams, a green haze where they cross */
+.sky{position:absolute;top:0;left:0;right:0;height:600px;overflow:hidden;pointer-events:none;z-index:0}
+.sky::before{
+  content:"";position:absolute;top:0;left:0;right:0;bottom:0;
+  background:
+    radial-gradient(120% 55% at 50% 0%,rgba(255,243,184,.10),rgba(255,243,184,0) 62%),
+    radial-gradient(70% 34% at 50% 46%,rgba(46,140,80,.26),rgba(46,140,80,0) 72%);
+}
+.lights{position:absolute;top:0;left:0;right:0;bottom:0;transition:opacity .7s ease;animation:lightsOn 1.5s ease-out .15s backwards}
+@keyframes lightsOn{0%{opacity:0}16%{opacity:.85}24%{opacity:.12}38%{opacity:.9}46%{opacity:.35}100%{opacity:1}}
+.rig{
+  position:absolute;top:4px;width:54px;height:30px;border-radius:3px;
+  background-color:#0a0e0c;
+  background-image:radial-gradient(circle,#fffdf0 0,#fff3b8 34%,rgba(255,243,184,0) 62%);
+  background-size:9px 10px;box-shadow:0 0 0 1px #2c3630;
+}
+.rig.l{left:-8px;transform:rotate(-16deg)}
+.rig.r{right:-8px;transform:rotate(16deg)}
+.rig::after{
+  content:"";position:absolute;left:50%;top:50%;width:260px;height:260px;margin:-130px 0 0 -130px;border-radius:50%;
+  background:radial-gradient(circle,rgba(255,246,200,.5) 0,rgba(255,246,200,.14) 26%,rgba(255,246,200,0) 62%);
+}
+.beam{
+  position:absolute;top:-30px;width:300px;height:640px;transform-origin:50% 0;
+  -webkit-clip-path:polygon(47% 0,53% 0,100% 100%,0 100%);clip-path:polygon(47% 0,53% 0,100% 100%,0 100%);
+  background:linear-gradient(180deg,rgba(255,246,200,.36) 0,rgba(255,246,200,.13) 38%,rgba(255,246,200,0) 84%);
+  will-change:transform;
+}
+.beam.l{left:-130px;transform:rotate(-26deg);animation:swayL 11s ease-in-out infinite alternate}
+.beam.r{right:-130px;transform:rotate(26deg);animation:swayR 14s ease-in-out infinite alternate}
+@keyframes swayL{from{transform:rotate(-29deg)}to{transform:rotate(-23deg)}}
+@keyframes swayR{from{transform:rotate(23deg)}to{transform:rotate(29deg)}}
+#app.lights-off .lights{opacity:.1}
+
+/* wordmark */
+.top{position:relative;z-index:1;padding:14px 0 6px;text-align:center}
+.brand{font:800 25px/1 var(--f-cond);letter-spacing:.24em;padding-left:.24em;color:var(--chalk)}
+.brand b{font-weight:800;color:var(--flare);text-shadow:0 0 14px rgba(255,106,43,.75)}
+.brand small{display:block;margin-top:5px;font:600 11px/1 var(--f-cond);letter-spacing:.34em;padding-left:.1em;color:var(--mute)}
+
+/* day switcher: the selected day hangs under its own lamp */
+.days{
+  position:-webkit-sticky;position:sticky;top:0;z-index:5;
+  display:grid;grid-template-columns:1fr 1.5fr 1fr;padding:0 8px;
+  background:rgba(4,9,7,.86);
+  -webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);
+  border-bottom:1px solid rgba(244,241,226,.14);
+}
+.day-btn{position:relative;display:block;min-height:58px;padding:11px 2px 9px;text-align:center;color:var(--mute)}
+.day-btn small{display:block;font:700 12px/1.1 var(--f-cond);letter-spacing:.18em}
+.day-btn b{display:block;margin-top:3px;font:800 20px/1.05 var(--f-cond);letter-spacing:.05em}
+.day-btn.is-on{color:var(--lamp)}
+.day-btn.is-on::before{
+  content:"";position:absolute;top:0;left:22%;right:22%;height:4px;border-radius:0 0 3px 3px;
+  background:var(--lamp);box-shadow:0 0 12px 2px rgba(255,243,184,.55);
+}
+.day-btn.is-on::after{
+  content:"";position:absolute;top:4px;left:0;right:0;height:96px;pointer-events:none;
+  -webkit-clip-path:polygon(26% 0,74% 0,100% 100%,0 100%);clip-path:polygon(26% 0,74% 0,100% 100%,0 100%);
+  background:linear-gradient(180deg,rgba(255,243,184,.24),rgba(255,243,184,0));
+}
+
+/* ---------- hero: the stadium scoreboard ---------- */
+.hero{position:relative;z-index:1;padding:22px 16px 0}
+.board{
+  position:relative;display:block;width:100%;border-radius:8px;
+  background-color:var(--board);
+  background-image:radial-gradient(circle,rgba(255,243,184,.08) 0,rgba(255,243,184,.08) 1px,rgba(255,243,184,0) 1.5px);
+  background-size:5px 5px;
+  border:2px solid #2f3b34;
+  box-shadow:0 0 0 4px #0b100d,0 0 0 5px #2f3b34,0 22px 34px rgba(0,0,0,.7);
+  transition:transform .12s ease;
+}
+.board:active{transform:scale(.985)}
+.board-in{display:block;padding:10px 12px 12px}
+.board-rail{display:flex;align-items:center;justify-content:space-between}
+.board-comp{font:700 13px/1 var(--f-cond);letter-spacing:.2em;color:var(--mute)}
+.live-pill{
+  display:inline-flex;align-items:center;gap:6px;padding:5px 8px 4px;border-radius:3px;
+  background:var(--flare);color:#0a0d0b;font:800 13px/1 var(--f-cond);letter-spacing:.16em;
+}
+.live-pill i{width:7px;height:7px;border-radius:50%;background:#0a0d0b;animation:blink 1.4s ease-in-out infinite}
+.board-main{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;column-gap:4px;margin-top:12px}
+.board-main .led{--led:clamp(84px,25vw,104px)}
+.side{display:flex;flex-direction:column;align-items:center;min-width:0;text-align:center}
+.side .kit{width:40px;height:40px}
+.side .tname{display:block;margin-top:7px;font:800 20px/1.02 var(--f-cond);letter-spacing:.05em;text-transform:uppercase;color:var(--chalk)}
+.flag{display:inline-flex;align-items:center;gap:6px;margin-top:6px;font:800 12px/1 var(--f-cond);letter-spacing:.12em;color:#ffa49c}
+.clock{display:flex;align-items:center;gap:12px;margin-top:12px;padding-top:10px;border-top:1px solid rgba(244,241,226,.16)}
+.clock-min{flex:none;min-width:62px;font:400 42px/1 var(--f-led);color:var(--flare)}
+.clock-min i{font-style:normal;animation:blink 1s ease-in-out infinite}
+.clock-r{display:block;flex:1;min-width:0}
+.clock-top{display:flex;justify-content:space-between;font:700 12px/1 var(--f-cond);letter-spacing:.16em;color:var(--mute)}
+.clock-top b{font-weight:800;color:var(--chalk)}
+.track{position:relative;display:block;height:10px;margin-top:7px;background:repeating-linear-gradient(90deg,rgba(244,241,226,.2) 0,rgba(244,241,226,.2) 4px,rgba(0,0,0,0) 4px,rgba(0,0,0,0) 6px)}
+.track i{position:absolute;left:0;top:0;bottom:0;background:repeating-linear-gradient(90deg,var(--flare) 0,var(--flare) 4px,rgba(0,0,0,0) 4px,rgba(0,0,0,0) 6px)}
+.track::after{content:"";position:absolute;left:50%;top:-3px;bottom:-3px;width:2px;margin-left:-1px;background:var(--chalk)}
+.track-lbl{display:flex;justify-content:space-between;margin-top:5px;font:600 11px/1 var(--f-cond);letter-spacing:.1em;color:var(--mute)}
+
+/* the board stands on posts at the end of a floodlit pitch */
+.apron{position:relative;height:50px;margin:0 -16px;overflow:hidden}
+.apron::before{
+  content:"";position:absolute;z-index:1;top:0;left:0;right:0;height:13px;
+  background:linear-gradient(90deg,rgba(0,0,0,0) 0,rgba(0,0,0,0) 24%,#27312b 24%,#27312b 25.6%,rgba(0,0,0,0) 25.6%,rgba(0,0,0,0) 74.4%,#27312b 74.4%,#27312b 76%,rgba(0,0,0,0) 76%);
+}
+.grass{
+  position:absolute;left:-22%;right:-22%;top:12px;height:96px;transform-origin:50% 0;
+  transform:perspective(260px) rotateX(62deg);
+  background:repeating-linear-gradient(90deg,#1b6f3d 0,#1b6f3d 34px,#145a31 34px,#145a31 68px);
+  border-top:2px solid rgba(244,241,226,.8);
+}
+.apron::after{
+  content:"";position:absolute;z-index:2;top:0;left:0;right:0;bottom:0;
+  background:
+    radial-gradient(52% 90% at 50% 26%,rgba(255,246,200,.26),rgba(255,246,200,0) 72%),
+    linear-gradient(180deg,rgba(4,9,7,0) 0,rgba(4,9,7,0) 34%,var(--ink) 100%);
+}
+
+/* ---------- my teams: pitch-side LED hoardings ---------- */
+.mine{position:relative;z-index:1;padding-top:6px}
+.sec{display:flex;align-items:center;gap:8px;padding:6px 16px 10px;font:800 15px/1 var(--f-cond);letter-spacing:.22em;color:var(--lamp)}
+.sec .ic{width:13px;height:13px;vertical-align:0}
+.sec em{margin-left:auto;font:500 12px/1 var(--f-body);font-style:normal;letter-spacing:0;color:var(--mute)}
+.hoards{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;padding:0 16px}
+.hoard{
+  position:relative;display:block;min-width:0;padding:10px 11px 11px;border-radius:5px;
+  background-color:var(--board);
+  background-image:radial-gradient(circle,rgba(255,243,184,.08) 0,rgba(255,243,184,.08) 1px,rgba(255,243,184,0) 1.5px);
+  background-size:5px 5px;
+  border:1px solid #2f3b34;border-top:3px solid var(--lamp);
+  box-shadow:0 -6px 18px -8px rgba(255,243,184,.5);
+  transition:transform .12s ease;
+}
+.hoard:active{transform:scale(.97)}
+.hoard-st{display:flex;align-items:baseline;justify-content:space-between;font:800 14px/1 var(--f-cond);letter-spacing:.14em;color:var(--lamp)}
+.hoard-st small{font:600 11px/1 var(--f-cond);letter-spacing:.14em;color:var(--mute)}
+.hoard-t{display:flex;align-items:center;gap:8px;min-height:26px;margin-top:7px;font:600 18px/1.1 var(--f-cond);letter-spacing:.02em}
+.hoard-t .nm{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hoard-t .n{flex:none;margin-left:auto;font:400 24px/1 var(--f-led);color:var(--chalk)}
+.hoard-t.lose{color:var(--mute)}
+.hoard-t.lose .n{color:var(--mute)}
+.hoard-t .star{width:11px;height:11px;color:var(--lamp);flex:none}
+
+/* ---------- league groups: every row is a mown stripe ---------- */
+.lg{position:relative;z-index:1;margin-top:24px}
+.lg-h{display:flex;align-items:baseline;justify-content:space-between;padding:0 16px 9px;border-bottom:2px solid rgba(244,241,226,.82)}
+.lg-h b{font:800 19px/1 var(--f-cond);letter-spacing:.14em;text-transform:uppercase}
+.lg-h em{font:500 12px/1 var(--f-body);font-style:normal;color:var(--mute)}
+.row{display:block;width:100%;background-color:var(--turf-a);background-image:linear-gradient(180deg,rgba(255,255,255,.045),rgba(255,255,255,0) 46%)}
+.row:nth-of-type(even){background-color:var(--turf-b)}
+.row:active{background-color:#174a31}
+.row-in{display:grid;grid-template-columns:54px minmax(0,1fr) auto;align-items:center;column-gap:10px;min-height:70px;padding:10px 16px}
+.st{display:block;font:800 18px/1 var(--f-cond);letter-spacing:.04em;color:var(--mute)}
+.st b{display:block;font-weight:800}
+.st small{display:block;margin-top:4px;font:700 11px/1 var(--f-cond);letter-spacing:.16em}
+.st.sched{color:var(--chalk)}
+.st.live{color:var(--flare)}
+.st.live b{font:400 22px/1 var(--f-led);letter-spacing:0}
+.st.live small{position:relative;padding-left:11px}
+.st.live small::before{content:"";position:absolute;left:0;top:2px;width:7px;height:7px;border-radius:50%;background:var(--flare);animation:blink 1.4s ease-in-out infinite}
+.tms{display:block;min-width:0}
+.tm{display:flex;align-items:center;gap:9px;min-height:24px;font:600 16px/1.2 var(--f-body)}
+.tm + .tm{margin-top:5px}
+.tm .nm{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tm.lose{font-weight:500;color:var(--mute)}
+.tm .star{width:12px;height:12px;color:var(--lamp);flex:none}
+.sc{display:grid;row-gap:5px;justify-items:end;min-width:20px;font:400 25px/24px var(--f-led);color:var(--chalk)}
+.sc span{display:block}
+.sc .lose{color:var(--mute)}
+.row.is-live .sc{color:var(--lamp-hot);text-shadow:0 0 10px rgba(255,226,122,.45)}
+.foot{position:relative;z-index:1;padding:22px 16px calc(30px + env(safe-area-inset-bottom,0px));text-align:center;font:500 12px/1.4 var(--f-body);color:var(--mute)}
+.foot b{display:block;margin-bottom:4px;font:800 13px/1 var(--f-cond);letter-spacing:.3em;color:var(--chalk)}
+
+/* ---------- other days in this mockup: lights off ---------- */
+.off{position:relative;z-index:1;padding:74px 28px calc(60px + env(safe-area-inset-bottom,0px));text-align:center}
+.off-bulbs{display:block;width:90px;height:50px;margin:0 auto 22px;border-radius:4px;background-color:#0a0e0c;
+  background-image:radial-gradient(circle,rgba(244,241,226,.28) 0,rgba(244,241,226,.28) 30%,rgba(244,241,226,0) 44%);background-size:15px 16.6px;box-shadow:0 0 0 1px #2c3630}
+.off h2{font:800 34px/1 var(--f-cond);letter-spacing:.14em;color:var(--chalk)}
+.off p{margin:12px auto 24px;max-width:290px;font:500 15px/1.45 var(--f-body);color:var(--mute)}
+.btn{display:inline-block;min-height:48px;padding:0 22px;border-radius:4px;background:var(--lamp);color:#0a0d0b;font:800 16px/48px var(--f-cond);letter-spacing:.16em;text-transform:uppercase}
+.btn:active{transform:scale(.97)}
+
+/* ==========================================================================
+   MATCH SCREEN (slides up over the day)
+   ========================================================================== */
+.match{
+  position:absolute;top:0;left:0;right:0;bottom:0;z-index:20;display:flex;flex-direction:column;background:var(--ink);
+  transform:translateY(100%);visibility:hidden;
+  transition:transform .42s cubic-bezier(.2,.85,.25,1),visibility 0s linear .42s;
+}
+.match.is-open{transform:translateY(0);visibility:visible;transition:transform .42s cubic-bezier(.2,.85,.25,1),visibility 0s linear 0s}
+.m-bar{position:relative;flex:none;display:flex;align-items:flex-end;min-height:calc(48px + env(safe-area-inset-top,0px));padding:env(safe-area-inset-top,0px) 4px 0;background:var(--board)}
+.m-back{position:relative;z-index:1;min-width:44px;height:48px;padding:0 12px;font:800 15px/48px var(--f-cond);letter-spacing:.16em;color:var(--lamp)}
+.m-back span{display:inline-block;margin-right:4px;font-size:22px;line-height:1;vertical-align:-1px}
+.m-comp{position:absolute;left:0;right:0;bottom:0;height:48px;text-align:center;pointer-events:none;font:700 13px/48px var(--f-cond);letter-spacing:.2em;text-transform:uppercase;color:var(--mute)}
+.m-scroll{position:relative;flex:1;min-height:0;overflow-x:hidden;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior-y:contain}
+
+/* big-screen scoreline */
+.m-head{
+  position:relative;overflow:hidden;padding:10px 16px 16px;
+  background-color:var(--board);
+  background-image:radial-gradient(circle,rgba(255,243,184,.07) 0,rgba(255,243,184,.07) 1px,rgba(255,243,184,0) 1.5px);
+  background-size:5px 5px;
+  border-bottom:2px solid rgba(244,241,226,.82);
+}
+.m-head::before{
+  content:"";position:absolute;top:0;left:0;right:0;bottom:0;pointer-events:none;
+  background:
+    linear-gradient(180deg,rgba(3,5,4,0) 30%,rgba(3,5,4,.9) 100%),
+    conic-gradient(from 100deg at 0% 0%,rgba(255,246,200,0) 0deg,rgba(255,246,200,.26) 20deg,rgba(255,246,200,0) 44deg,rgba(255,246,200,0) 360deg),
+    conic-gradient(from 216deg at 100% 0%,rgba(255,246,200,0) 0deg,rgba(255,246,200,.26) 24deg,rgba(255,246,200,0) 44deg,rgba(255,246,200,0) 360deg);
+}
+.match.is-open .m-head::before{animation:lightsOn 1.3s ease-out .2s backwards}
+.m-score{position:relative;display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:start;column-gap:6px}
+.m-score .led{--led:clamp(78px,23vw,96px)}
+.m-score.is-sched .led{--led:64px;--dot:4px}
+.m-score.is-sched .led-sep{width:8px;height:30px;background-size:8px 8px,8px 8px}
+.m-side{display:flex;flex-direction:column;align-items:center;min-width:0;padding-top:4px;text-align:center}
+.m-side .kit{width:42px;height:42px}
+.m-side h2{margin-top:7px;font:800 21px/1.02 var(--f-cond);letter-spacing:.05em;text-transform:uppercase}
+.scorers{margin-top:7px;font:500 12.5px/1.35 var(--f-body);color:#dcdfd0}
+.scorers .ic{width:12px;height:12px;margin-right:4px}
+.m-mid{display:flex;flex-direction:column;align-items:center}
+.pill{display:inline-block;margin-top:8px;padding:6px 9px 5px;border:1px solid rgba(244,241,226,.55);border-radius:3px;font:800 12px/1 var(--f-cond);letter-spacing:.18em;color:var(--chalk);white-space:nowrap}
+.pill.is-live{border-color:var(--flare);background:var(--flare);color:#0a0d0b}
+.venue{position:relative;margin-top:14px;text-align:center;font:700 13px/1.2 var(--f-cond);letter-spacing:.2em;text-transform:uppercase;color:var(--mute)}
+.venue:empty{display:none}
+
+/* tabs: the selected one is a lamp that lights the panel below */
+.tabs{position:-webkit-sticky;position:sticky;top:0;z-index:6;display:grid;grid-template-columns:repeat(3,1fr);background:#07150f;border-bottom:1px solid rgba(244,241,226,.16)}
+.tab{position:relative;min-height:50px;text-align:center;font:800 16px/1 var(--f-cond);letter-spacing:.16em;text-transform:uppercase;color:var(--mute)}
+.tab[aria-selected="true"]{color:var(--lamp)}
+.tab[aria-selected="true"]::before{
+  content:"";position:absolute;top:0;left:24%;right:24%;height:4px;border-radius:0 0 3px 3px;
+  background:var(--lamp);box-shadow:0 0 12px 2px rgba(255,243,184,.55);
+}
+.tab[aria-selected="true"]::after{
+  content:"";position:absolute;top:4px;left:-4%;right:-4%;height:100px;pointer-events:none;
+  -webkit-clip-path:polygon(30% 0,70% 0,100% 100%,0 100%);clip-path:polygon(30% 0,70% 0,100% 100%,0 100%);
+  background:linear-gradient(180deg,rgba(255,243,184,.24),rgba(255,243,184,0));
+}
+.panel{padding-bottom:calc(34px + env(safe-area-inset-bottom,0px))}
+.match.no-data .panel{display:none}
+.match:not(.no-data) .nodata{display:none}
+.nodata{padding:54px 28px calc(60px + env(safe-area-inset-bottom,0px));text-align:center}
+.nodata h3{font:800 26px/1.05 var(--f-cond);letter-spacing:.12em;text-transform:uppercase}
+.nodata p{margin:12px auto 22px;max-width:300px;font:500 15px/1.45 var(--f-body);color:var(--mute)}
+
+/* ---------- timeline: the spine is the halfway line ---------- */
+.p-tl{background:repeating-linear-gradient(180deg,var(--turf-a) 0,var(--turf-a) 60px,var(--turf-b) 60px,var(--turf-b) 120px)}
+.cols{display:grid;grid-template-columns:minmax(0,1fr) 56px minmax(0,1fr);align-items:center;padding:18px 16px 8px;font:800 15px/1 var(--f-cond);letter-spacing:.14em;text-transform:uppercase}
+.cols span{display:flex;align-items:center;gap:8px}
+.cols .h{grid-column:1;justify-content:flex-end}
+.cols .a{grid-column:3}
+.tl{position:relative;padding:0 16px 6px}
+.tl::before{content:"";position:absolute;top:0;bottom:0;left:50%;width:2px;margin-left:-1px;background:rgba(244,241,226,.3)}
+.ev{position:relative;display:grid;grid-template-columns:minmax(0,1fr) 56px minmax(0,1fr);align-items:center;min-height:60px}
+.ev > *{grid-row:1}
+.ev-min{position:relative;z-index:1;grid-column:2;justify-self:center;min-width:48px;padding:7px 4px 6px;border-radius:15px;background:var(--board);border:1px solid rgba(244,241,226,.38);font:800 15px/1 var(--f-cond);letter-spacing:.02em;text-align:center;color:var(--chalk)}
+.ev.goal .ev-min{border-color:var(--lamp-hot);color:var(--lamp-hot);box-shadow:0 0 10px rgba(255,226,122,.35)}
+.what{min-width:0}
+.ev.home .what{grid-column:1;padding-right:10px;text-align:right}
+.ev.away .what{grid-column:3;padding-left:10px}
+.who{display:block;font:600 16px/1.2 var(--f-body);color:var(--chalk)}
+.ev.goal .who{font-size:18px;font-weight:700}
+.kind{display:inline-flex;align-items:center;gap:6px;margin-top:4px;font:500 13px/1 var(--f-body);color:var(--mute)}
+.kind .card{width:9px;height:12px}
+.kind b{font:400 16px/1 var(--f-led);color:var(--lamp-hot)}
+.extra{display:block;margin-top:4px;font:500 12.5px/1.2 var(--f-body);color:var(--mute)}
+.hat{display:inline-block;padding:3px 6px 2px;border-radius:2px;background:var(--flare);color:#0a0d0b;font:800 11px/1 var(--f-cond);letter-spacing:.14em}
+.mark{position:relative;z-index:1;padding:9px 0;text-align:center}
+.mark span{display:inline-block;padding:6px 12px 5px;border-radius:3px;background:var(--lamp);color:#0a0d0b;font:800 12px/1 var(--f-cond);letter-spacing:.18em}
+.mark span b{margin-left:6px;font:400 14px/1 var(--f-led);letter-spacing:.04em}
+.mark.ht{z-index:0}
+.mark.ht span{position:relative;z-index:1}
+.mark.ht::before{content:"";position:absolute;left:50%;top:50%;width:128px;height:128px;margin:-64px 0 0 -64px;border-radius:50%;border:2px solid rgba(244,241,226,.2);pointer-events:none}
+
+/* ---------- lineups: the pitch from the stands ---------- */
+.p-lu{background:var(--ink)}
+.lu-team{display:flex;align-items:center;gap:10px;padding:14px 16px 12px;font:800 19px/1 var(--f-cond);letter-spacing:.12em;text-transform:uppercase}
+.lu-team .kit{width:26px;height:26px}
+.lu-team small{font:600 12px/1 var(--f-cond);letter-spacing:.16em;color:var(--mute)}
+.lu-team .form{margin-left:auto;font:400 24px/1 var(--f-led);letter-spacing:.05em;color:var(--lamp-hot);text-shadow:0 0 10px rgba(255,226,122,.4)}
+.pitch-wrap{container-type:inline-size}
+.pitch{position:relative;width:100%;aspect-ratio:414/610;overflow:hidden;background:#020403}
+.pitch svg{position:absolute;top:0;left:0;width:100%;height:100%;display:block}
+.players{position:absolute;top:0;left:0;right:0;bottom:0;font-size:12px;font-size:2.9cqw}
+.pl{position:absolute;width:0;height:0}
+/* four floodlights = four shadows */
+.pl .sh{position:absolute;left:0;top:0;width:5.2em;height:1em;margin:-.5em 0 0 -2.6em;border-radius:50%;background:radial-gradient(closest-side,rgba(0,0,0,.5),rgba(0,0,0,0));transform:rotate(27deg) scale(var(--s,1))}
+.pl .sh + .sh{transform:rotate(-27deg) scale(var(--s,1))}
+.pl .dot{position:absolute;left:0;top:0;width:2.5em;height:2.5em;margin:-1.25em 0 0 -1.25em;border-radius:50%;background:var(--kit);color:var(--num);border:.17em solid #f7f5ea;display:flex;align-items:center;justify-content:center;transform:scale(var(--s,1));box-shadow:0 .1em .3em rgba(0,0,0,.55)}
+.pl .dot > b{font:800 1.15em/1 var(--f-cond);letter-spacing:0}
+.pl .nm{position:absolute;left:0;top:calc(1.25em * var(--s,1) + .22em);transform:translateX(-50%);white-space:nowrap;padding:.12em .5em .14em;border-radius:.9em;background:rgba(2,8,5,.8);color:#fff;font:600 1em/1.15 var(--f-cond);letter-spacing:.02em}
+.pl .nm i{margin-left:.35em;font-style:normal;color:#ffb894}
+.mk{position:absolute}
+.mk.g{left:64%;top:-.62em;display:flex;align-items:center;border-radius:.7em;background:#0a0d0b}
+.mk.g svg{display:block;width:1.25em;height:1.25em}
+.mk.g b{padding:0 .35em 0 .2em;font:800 .9em/1 var(--f-cond);color:#fff}
+.mk.y{left:-.3em;top:-.5em;width:.78em;height:1.08em;border-radius:.14em;background:var(--yc);box-shadow:0 0 0 .1em #0a0d0b;transform:rotate(-10deg)}
+.mk.a{left:-.75em;bottom:-.1em;width:1.4em;height:1.4em;border-radius:50%;background:var(--lamp);color:#0a0d0b;box-shadow:0 0 0 .1em #0a0d0b;font:800 .86em/1.45 var(--f-cond);text-align:center}
+.mk.o{right:-.6em;bottom:-.1em;width:1.2em;height:1.2em;border-radius:50%;background:#0a0d0b;color:var(--flare);box-shadow:0 0 0 .1em var(--flare);display:flex;align-items:center;justify-content:center}
+.mk.o svg{display:block;width:.86em;height:.86em}
+.legend{display:flex;flex-wrap:wrap;gap:8px 16px;padding:14px 16px 4px;font:500 12.5px/1 var(--f-body);color:var(--mute)}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.lg-a{display:inline-block;width:15px;height:15px;border-radius:50%;background:var(--lamp);color:#0a0d0b;font:800 11px/16px var(--f-cond);text-align:center}
+.lg-o{display:inline-flex;align-items:center;justify-content:center;width:15px;height:15px;border-radius:50%;color:var(--flare);box-shadow:inset 0 0 0 1.5px var(--flare)}
+.lg-o svg{width:9px;height:9px}
+.lg-i{display:inline-flex;align-items:center;justify-content:center;width:15px;height:15px;border-radius:50%;color:var(--lamp);box-shadow:inset 0 0 0 1.5px var(--lamp)}
+.lg-i svg{width:9px;height:9px}
+/* the dugout */
+.dug-h{display:flex;align-items:baseline;justify-content:space-between;margin-top:22px;padding:0 16px 9px;border-bottom:2px solid rgba(244,241,226,.82)}
+.dug-h b{font:800 19px/1 var(--f-cond);letter-spacing:.14em}
+.dug-h em{font:500 12px/1 var(--f-body);font-style:normal;color:var(--mute)}
+.dug{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:14px;padding:0 16px;background:repeating-linear-gradient(180deg,var(--turf-a) 0,var(--turf-a) 52px,var(--turf-b) 52px,var(--turf-b) 104px)}
+.dug-col h3{display:flex;align-items:center;gap:7px;height:52px;font:800 14px/1 var(--f-cond);letter-spacing:.14em;text-transform:uppercase}
+.dug-col h3 .kit{width:18px;height:18px}
+.bn{display:grid;grid-template-columns:30px minmax(0,1fr);align-items:center;column-gap:8px;height:52px}
+.bn .no{width:30px;height:30px;border-radius:50%;background:var(--kit);color:var(--num);border:2px solid #f7f5ea;font:800 14px/26px var(--f-cond);text-align:center}
+.bn .who{font:600 14.5px/1.15 var(--f-body);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bn .sub{display:flex;align-items:center;gap:5px;margin-top:4px;font:500 12px/1 var(--f-body);color:var(--mute);white-space:nowrap}
+.bn .sub .ic{width:12px;height:12px;vertical-align:0}
+.bn .sub .lg-i{width:13px;height:13px}
+.bn .sub .lg-i svg{width:8px;height:8px}
+.bn .sub .lg-a{width:13px;height:13px;font-size:10px;line-height:14px}
+.bn .sub .card{width:8px;height:11px}
+.bn .sub .gap{width:3px}
+.bn.unused .no{background:transparent;color:var(--chalk);border-color:rgba(244,241,226,.5);border-style:dashed}
+
+/* ---------- stats: LED segment bars in kit colours ---------- */
+.p-st{background:var(--ink)}
+.st-head{display:flex;justify-content:space-between;align-items:center;padding:18px 16px 4px;font:800 16px/1 var(--f-cond);letter-spacing:.14em;text-transform:uppercase}
+.st-head span{display:flex;align-items:center;gap:8px}
+.poss{padding:8px 16px 20px}
+.poss-n{display:flex;align-items:flex-end;justify-content:space-between}
+.poss-n .led{--led:64px;--dot:4px}
+.poss-k{padding-bottom:8px;font:800 14px/1 var(--f-cond);letter-spacing:.2em;color:var(--lamp)}
+.split{display:flex;gap:4px;height:12px}
+.split i{display:block;height:100%;min-width:0;background:var(--kit);box-shadow:inset 0 0 0 1.5px rgba(247,245,234,.78);
+  -webkit-mask-image:repeating-linear-gradient(90deg,#000 0,#000 7px,rgba(0,0,0,0) 7px,rgba(0,0,0,0) 9px);
+  mask-image:repeating-linear-gradient(90deg,#000 0,#000 7px,rgba(0,0,0,0) 7px,rgba(0,0,0,0) 9px)}
+.split.big{height:24px;margin-top:8px}
+.sr-row{display:grid;grid-template-columns:70px minmax(0,1fr) 70px;align-items:baseline;row-gap:8px;padding:12px 16px 14px;background-color:var(--turf-a)}
+.sr-row:nth-of-type(even){background-color:var(--turf-b)}
+.sr-row .v{font:400 26px/1 var(--f-led);color:var(--chalk)}
+.sr-row .v.b{text-align:right}
+.sr-row .v.lo{color:var(--mute)}
+.sr-row .v.hi{color:var(--lamp-hot)}
+.sr-row .k{text-align:center;font:700 13px/1 var(--f-cond);letter-spacing:.16em;text-transform:uppercase;color:var(--chalk)}
+.sr-row .split,.sr-row .meter{grid-column:1 / -1}
+.meter{display:grid;grid-template-columns:1fr 1fr;column-gap:4px;height:12px}
+.meter .trk{display:flex;height:100%;background:rgba(244,241,226,.14);
+  -webkit-mask-image:repeating-linear-gradient(90deg,#000 0,#000 7px,rgba(0,0,0,0) 7px,rgba(0,0,0,0) 9px);
+  mask-image:repeating-linear-gradient(90deg,#000 0,#000 7px,rgba(0,0,0,0) 7px,rgba(0,0,0,0) 9px)}
+.meter .trk i{display:block;height:100%;background:var(--kit);box-shadow:inset 0 0 0 1.5px rgba(247,245,234,.78)}
+.meter .trk.l{justify-content:flex-end}
+.st-note{padding:14px 16px 0;text-align:center;font:500 12px/1.4 var(--f-body);color:var(--mute)}
+
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation:none !important;transition:none !important}
+}
+</style>
+</head>
+<body>
+<div id="app">
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <symbol id="i-ball" viewBox="0 0 20 20"><circle cx="10" cy="10" r="9" fill="#f7f5ea" stroke="#0a0d0b" stroke-width="1.2"/><path d="M10 6.2l3.6 2.6-1.4 4.2H7.8L6.4 8.8z" fill="#0a0d0b"/><path d="M10 6.2V1.6M13.6 8.8l4.4-1.5M12.2 13l2.7 3.8M7.8 13l-2.7 3.8M6.4 8.8L2 7.3" stroke="#0a0d0b" stroke-width="1.2" fill="none"/></symbol>
+  <symbol id="i-star" viewBox="0 0 20 20"><path d="M10 1.6l2.6 5.3 5.8.8-4.2 4.1 1 5.8L10 14.9l-5.2 2.7 1-5.8L1.6 7.7l5.8-.8z" fill="currentColor"/></symbol>
+  <symbol id="i-up" viewBox="0 0 20 20"><path d="M10 2l7 8h-4.5v8h-5v-8H3z" fill="currentColor"/></symbol>
+  <symbol id="i-down" viewBox="0 0 20 20"><path d="M10 18l7-8h-4.5V2h-5v8H3z" fill="currentColor"/></symbol>
+</svg>
+
+<!-- ======================= DAY SCREEN ======================= -->
+<main class="day" id="day">
+  <div class="safe-top"></div>
+  <div class="d-scroll" id="d-scroll">
+
+    <div class="sky" aria-hidden="true">
+      <div class="lights">
+        <i class="beam l"></i><i class="beam r"></i>
+        <i class="rig l"></i><i class="rig r"></i>
+      </div>
+    </div>
+
+    <header class="top">
+      <h1 class="brand">NINETY<b>+</b><small>UNDER THE LIGHTS</small></h1>
+    </header>
+
+    <nav class="days" aria-label="Choose day">
+      <button class="day-btn" type="button" data-day="prev" aria-pressed="false"><small>&#8249; SAT</small><b>26 DEC</b></button>
+      <button class="day-btn is-on" type="button" data-day="today" aria-pressed="true"><small>TODAY</small><b>27 DECEMBER</b></button>
+      <button class="day-btn" type="button" data-day="next" aria-pressed="false"><small>MON &#8250;</small><b>28 DEC</b></button>
+    </nav>
+
+    <div id="day-today">
+
+      <section class="hero" aria-label="Live now">
+        <button class="board" type="button" data-match="mun-nfo" aria-label="Live, 67 minutes, second half. Man Utd 1, Nottm Forest 0. Nottm Forest have a red card. Open match.">
+          <span class="board-in">
+            <span class="board-rail">
+              <span class="board-comp">PREMIER LEAGUE</span>
+              <span class="live-pill"><i></i>LIVE</span>
+            </span>
+            <span class="board-main">
+              <span class="side">
+                <i class="kit" style="--kit:#da020e"></i>
+                <span class="tname">Man Utd</span>
+              </span>
+              <span class="led-score">
+                <span class="led" data-n="1">1</span>
+                <span class="led-sep blink"></span>
+                <span class="led" data-n="0">0</span>
+              </span>
+              <span class="side">
+                <i class="kit" style="--kit:#c8102e"></i>
+                <span class="tname">Nottm Forest</span>
+                <span class="flag"><i class="card r"></i>RED CARD</span>
+              </span>
+            </span>
+            <span class="clock">
+              <span class="clock-min">67<i>'</i></span>
+              <span class="clock-r">
+                <span class="clock-top"><b>2ND HALF</b><span>23 TO PLAY</span></span>
+                <span class="track"><i style="width:74.4%"></i></span>
+                <span class="track-lbl"><span>KO</span><span>HT</span><span>90</span></span>
+              </span>
+            </span>
+          </span>
+        </button>
+        <div class="apron" aria-hidden="true"><i class="grass"></i></div>
+      </section>
+
+      <section class="mine" aria-labelledby="h-mine">
+        <h2 class="sec" id="h-mine"><svg class="ic" aria-hidden="true"><use href="#i-star"/></svg>MY TEAMS<em>Chelsea · Arsenal</em></h2>
+        <div class="hoards">
+          <button class="hoard" type="button" data-match="cov-che" aria-label="Full time. Coventry 1, Chelsea 3. Open match.">
+            <span class="hoard-st"><span>FT</span><small>PREMIER LEAGUE</small></span>
+            <span class="hoard-t lose"><i class="kit" style="--kit:#87cced"></i><span class="nm">Coventry</span><span class="n">1</span></span>
+            <span class="hoard-t"><i class="kit" style="--kit:#144992"></i><span class="nm">Chelsea</span><svg class="star" aria-hidden="true"><use href="#i-star"/></svg><span class="n">3</span></span>
+          </button>
+          <button class="hoard" type="button" data-match="cry-ars" aria-label="Kick-off 12:45 AM. Crystal Palace versus Arsenal. Open match.">
+            <span class="hoard-st"><span>12:45 AM</span><small>KICK-OFF</small></span>
+            <span class="hoard-t"><i class="kit" style="--kit:#0202fb"></i><span class="nm">Palace</span></span>
+            <span class="hoard-t"><i class="kit" style="--kit:#e20520"></i><span class="nm">Arsenal</span><svg class="star" aria-hidden="true"><use href="#i-star"/></svg></span>
+          </button>
+        </div>
+      </section>
+
+      <section class="lg" aria-labelledby="h-pl">
+        <h2 class="lg-h" id="h-pl"><b>Premier League</b><em>4 matches · 1 live</em></h2>
+        <div class="rows">
+          <button class="row is-live" type="button" data-match="mun-nfo">
+            <span class="row-in">
+              <span class="st live"><b>67'</b><small>LIVE</small></span>
+              <span class="tms">
+                <span class="tm"><i class="kit" style="--kit:#da020e"></i><span class="nm">Man Utd</span></span>
+                <span class="tm"><i class="kit" style="--kit:#c8102e"></i><span class="nm">Nottm Forest</span><i class="card r" role="img" aria-label="red card"></i></span>
+              </span>
+              <span class="sc"><span>1</span><span>0</span></span>
+            </span>
+          </button>
+          <button class="row" type="button" data-match="new-mci">
+            <span class="row-in">
+              <span class="st"><b>FT</b></span>
+              <span class="tms">
+                <span class="tm lose"><i class="kit" style="--kit:#000000"></i><span class="nm">Newcastle</span></span>
+                <span class="tm"><i class="kit" style="--kit:#99c5ea"></i><span class="nm">Man City</span></span>
+              </span>
+              <span class="sc"><span class="lose">1</span><span>2</span></span>
+            </span>
+          </button>
+          <button class="row" type="button" data-match="cov-che">
+            <span class="row-in">
+              <span class="st"><b>FT</b></span>
+              <span class="tms">
+                <span class="tm lose"><i class="kit" style="--kit:#87cced"></i><span class="nm">Coventry</span></span>
+                <span class="tm"><i class="kit" style="--kit:#144992"></i><span class="nm">Chelsea</span><svg class="star" role="img" aria-label="my team"><use href="#i-star"/></svg></span>
+              </span>
+              <span class="sc"><span class="lose">1</span><span>3</span></span>
+            </span>
+          </button>
+          <button class="row" type="button" data-match="cry-ars">
+            <span class="row-in">
+              <span class="st sched"><b>12:45</b><small>AM</small></span>
+              <span class="tms">
+                <span class="tm"><i class="kit" style="--kit:#0202fb"></i><span class="nm">Crystal Palace</span></span>
+                <span class="tm"><i class="kit" style="--kit:#e20520"></i><span class="nm">Arsenal</span><svg class="star" role="img" aria-label="my team"><use href="#i-star"/></svg></span>
+              </span>
+              <span class="sc"></span>
+            </span>
+          </button>
+        </div>
+      </section>
+
+      <section class="lg" aria-labelledby="h-ll">
+        <h2 class="lg-h" id="h-ll"><b>La Liga</b><em>2 matches</em></h2>
+        <div class="rows">
+          <button class="row" type="button" data-match="sev-bet">
+            <span class="row-in">
+              <span class="st"><b>FT</b></span>
+              <span class="tms">
+                <span class="tm"><i class="kit" style="--kit:#f4f4f4"></i><span class="nm">Sevilla</span></span>
+                <span class="tm"><i class="kit" style="--kit:#00954c"></i><span class="nm">Betis</span></span>
+              </span>
+              <span class="sc"><span>0</span><span>0</span></span>
+            </span>
+          </button>
+          <button class="row" type="button" data-match="rma-get">
+            <span class="row-in">
+              <span class="st sched"><b>1:30</b><small>AM</small></span>
+              <span class="tms">
+                <span class="tm"><i class="kit" style="--kit:#ffffff"></i><span class="nm">Real Madrid</span></span>
+                <span class="tm"><i class="kit" style="--kit:#005aa7"></i><span class="nm">Getafe</span></span>
+              </span>
+              <span class="sc"></span>
+            </span>
+          </button>
+        </div>
+      </section>
+
+      <p class="foot"><b>NINETY+</b>Updated just now · all times local</p>
+    </div>
+
+    <div class="off" id="day-off" hidden>
+      <i class="off-bulbs" aria-hidden="true"></i>
+      <h2>FLOODLIGHTS OFF</h2>
+      <p>This mockup only carries fixtures for today. Nothing is loaded for <span id="off-date">Saturday 26 December</span>.</p>
+      <button class="btn" type="button" data-day="today">Back to today</button>
+    </div>
+
+  </div>
+</main>
+
+<!-- ======================= MATCH SCREEN ======================= -->
+<section class="match" id="match" aria-hidden="true" aria-label="Match">
+  <div class="m-bar">
+    <button class="m-back" id="m-back" type="button" data-close aria-label="Back to scores"><span aria-hidden="true">&#8249;</span>SCORES</button>
+    <span class="m-comp" id="m-comp">Premier League</span>
+  </div>
+
+  <div class="m-scroll" id="m-scroll">
+    <header class="m-head">
+      <div class="m-score" id="m-score">
+        <div class="m-side">
+          <i class="kit" id="m-hkit" style="--kit:#87cced"></i>
+          <h2 id="m-hname">Coventry City</h2>
+          <p class="scorers" id="m-hsc"></p>
+        </div>
+        <div class="m-mid">
+          <div class="led-score" id="m-led" role="img" aria-label="1 to 3">
+            <span class="led" id="m-hs" data-n="1">1</span>
+            <span class="led-sep dash" id="m-sep"></span>
+            <span class="led" id="m-as" data-n="3">3</span>
+          </div>
+          <span class="pill" id="m-status">FULL TIME</span>
+        </div>
+        <div class="m-side">
+          <i class="kit" id="m-akit" style="--kit:#144992"></i>
+          <h2 id="m-aname">Chelsea</h2>
+          <p class="scorers" id="m-asc"></p>
+        </div>
+      </div>
+      <p class="venue" id="m-venue">Coventry Building Society Arena</p>
+    </header>
+
+    <div class="tabs" role="tablist" aria-label="Match detail">
+      <button class="tab" type="button" role="tab" id="t-timeline" data-tab="timeline" aria-controls="p-timeline" aria-selected="true">Timeline</button>
+      <button class="tab" type="button" role="tab" id="t-lineups" data-tab="lineups" aria-controls="p-lineups" aria-selected="false">Lineups</button>
+      <button class="tab" type="button" role="tab" id="t-stats" data-tab="stats" aria-controls="p-stats" aria-selected="false">Stats</button>
+    </div>
+
+    <!-- ---------- TIMELINE ---------- -->
+    <div class="panel p-tl" id="p-timeline" role="tabpanel" aria-labelledby="t-timeline">
+      <div class="cols" aria-hidden="true">
+        <span class="h">Coventry<i class="kit" style="--kit:#87cced"></i></span>
+        <span class="a"><i class="kit" style="--kit:#144992"></i>Chelsea</span>
+      </div>
+      <ol class="tl">
+        <li class="mark"><span>KICK-OFF</span></li>
+        <li class="ev away goal">
+          <span class="ev-min">7'</span>
+          <div class="what"><span class="who">João Pedro</span><span class="kind"><svg class="ic" aria-hidden="true"><use href="#i-ball"/></svg>Goal <b>0–1</b></span><span class="sr"> for Chelsea</span></div>
+        </li>
+        <li class="mark ht"><span>HALF-TIME<b>0–1</b></span></li>
+        <li class="ev away">
+          <span class="ev-min">50'</span>
+          <div class="what"><span class="who">Malo Gusto</span><span class="kind"><i class="card y" aria-hidden="true"></i>Yellow card</span><span class="sr"> for Chelsea</span></div>
+        </li>
+        <li class="ev away goal">
+          <span class="ev-min">56'</span>
+          <div class="what"><span class="who">João Pedro</span><span class="kind"><svg class="ic" aria-hidden="true"><use href="#i-ball"/></svg>Goal <b>0–2</b></span><span class="sr"> for Chelsea</span></div>
+        </li>
+        <li class="ev away goal">
+          <span class="ev-min">62'</span>
+          <div class="what"><span class="who">João Pedro</span><span class="kind"><svg class="ic" aria-hidden="true"><use href="#i-ball"/></svg>Goal <b>0–3</b></span><span class="extra"><span class="hat">HAT-TRICK</span></span><span class="sr"> for Chelsea</span></div>
+        </li>
+        <li class="ev home goal">
+          <span class="ev-min">76'</span>
+          <div class="what"><span class="who">Ephron Mason-Clark</span><span class="kind"><svg class="ic" aria-hidden="true"><use href="#i-ball"/></svg>Goal <b>1–3</b></span><span class="extra">Assist: Thomas-Asante</span><span class="sr"> for Coventry</span></div>
+        </li>
+        <li class="ev away">
+          <span class="ev-min">81'</span>
+          <div class="what"><span class="who">Maxence Lacroix</span><span class="kind"><i class="card y" aria-hidden="true"></i>Yellow card</span><span class="sr"> for Chelsea</span></div>
+        </li>
+        <li class="ev home">
+          <span class="ev-min">82'</span>
+          <div class="what"><span class="who">Gustavo Hamer</span><span class="kind"><i class="card y" aria-hidden="true"></i>Yellow card</span><span class="sr"> for Coventry</span></div>
+        </li>
+        <li class="ev away">
+          <span class="ev-min">90+1'</span>
+          <div class="what"><span class="who">Romeo Lavia</span><span class="kind"><i class="card y" aria-hidden="true"></i>Yellow card</span><span class="sr"> for Chelsea</span></div>
+        </li>
+        <li class="mark"><span>FULL TIME<b>1–3</b></span></li>
+      </ol>
+    </div>
+
+    <!-- ---------- LINEUPS ---------- -->
+    <div class="panel p-lu" id="p-lineups" role="tabpanel" aria-labelledby="t-lineups" hidden>
+      <div class="lu-team"><i class="kit" style="--kit:#87cced"></i>Coventry<small>FAR END</small><span class="form">3-4-2-1</span></div>
+      <div class="pitch-wrap"><div class="pitch"><svg viewBox="0 0 414 610" preserveAspectRatio="none" aria-hidden="true" focusable="false"><defs><radialGradient id="pg-halo" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#fff6c8" stop-opacity=".95"/><stop offset=".22" stop-color="#fff6c8" stop-opacity=".4"/><stop offset="1" stop-color="#fff6c8" stop-opacity="0"/></radialGradient><radialGradient id="pg-pool" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#f1ffc4" stop-opacity=".34"/><stop offset="1" stop-color="#f1ffc4" stop-opacity="0"/></radialGradient><linearGradient id="pg-beam" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff6c8" stop-opacity=".34"/><stop offset=".45" stop-color="#fff6c8" stop-opacity=".09"/><stop offset="1" stop-color="#fff6c8" stop-opacity="0"/></linearGradient><radialGradient id="pg-vig" cx=".5" cy=".46" r=".78"><stop offset=".52" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".78"/></radialGradient><linearGradient id="pg-roof" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#000" stop-opacity=".9"/><stop offset="1" stop-color="#000" stop-opacity="0"/></linearGradient><pattern id="pg-crowd" width="7" height="5" patternUnits="userSpaceOnUse"><circle cx="2" cy="1.6" r=".7" fill="#fff3b8" opacity=".55"/><circle cx="5.5" cy="3.8" r=".6" fill="#ff6a2b" opacity=".4"/></pattern><clipPath id="pg-clip"><polygon points="5,566 409,566 365,40 49,40"/></clipPath></defs><rect width="414" height="610" fill="#020403"/><rect width="414" height="31" fill="#070c09"/><rect width="414" height="31" fill="url(#pg-crowd)"/><rect width="414" height="16" fill="url(#pg-roof)"/><polygon points="-27.9,593.2 441.9,593.2 387.6,28.5 26.4,28.5" fill="#0c3a23"/><line x1="43.4" y1="34.1" x2="370.6" y2="34.1" stroke="#0a0d0b" stroke-width="7"/><line x1="44.4" y1="34.1" x2="369.6" y2="34.1" stroke="#ffe27a" stroke-width="4" stroke-dasharray="26 4 12 4" opacity=".9"/><line x1="90.4" y1="34.1" x2="369.6" y2="34.1" stroke="#ff6a2b" stroke-width="4" stroke-dasharray="12 80" opacity=".95"/><polygon points="5,566 409,566 405.1,518.9 8.9,518.9" fill="#196a3a"/><polygon points="8.9,518.9 405.1,518.9 401.3,473.6 12.7,473.6" fill="#1e7b44"/><polygon points="12.7,473.6 401.3,473.6 397.6,430 16.4,430" fill="#196a3a"/><polygon points="16.4,430 397.6,430 394.1,388 19.9,388" fill="#1e7b44"/><polygon points="19.9,388 394.1,388 390.7,347.6 23.3,347.6" fill="#196a3a"/><polygon points="23.3,347.6 390.7,347.6 387.5,308.5 26.5,308.5" fill="#1e7b44"/><polygon points="26.5,308.5 387.5,308.5 384.3,270.9 29.7,270.9" fill="#196a3a"/><polygon points="29.7,270.9 384.3,270.9 381.3,234.5 32.7,234.5" fill="#1e7b44"/><polygon points="32.7,234.5 381.3,234.5 378.3,199.3 35.7,199.3" fill="#196a3a"/><polygon points="35.7,199.3 378.3,199.3 375.5,165.4 38.5,165.4" fill="#1e7b44"/><polygon points="38.5,165.4 375.5,165.4 372.7,132.5 41.3,132.5" fill="#196a3a"/><polygon points="41.3,132.5 372.7,132.5 370.1,100.7 43.9,100.7" fill="#1e7b44"/><polygon points="43.9,100.7 370.1,100.7 367.5,69.9 46.5,69.9" fill="#196a3a"/><polygon points="46.5,69.9 367.5,69.9 365,40 49,40" fill="#1e7b44"/><g clip-path="url(#pg-clip)"><ellipse cx="96.2" cy="99.4" rx="130" ry="80" fill="url(#pg-pool)"/><ellipse cx="317.8" cy="99.4" rx="130" ry="80" fill="url(#pg-pool)"/><ellipse cx="67" cy="475.4" rx="170" ry="110" fill="url(#pg-pool)"/><ellipse cx="347" cy="475.4" rx="170" ry="110" fill="url(#pg-pool)"/><ellipse cx="207" cy="270.9" rx="190" ry="150" fill="url(#pg-pool)"/></g><g fill="none" stroke="#f7f5ea" stroke-opacity=".9" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><polygon points="5,566 409,566 365,40 49,40"/><polyline points="29.7,270.9 384.3,270.9"/><polyline points="254.7,270.9 254.4,266.9 253.8,263 252.8,259.2 251.5,255.5 249.9,251.9 247.9,248.5 245.6,245.3 243.1,242.2 240.2,239.4 237.2,236.8 233.9,234.5 230.4,232.5 226.8,230.7 223,229.3 219.1,228.1 215.1,227.3 211.1,226.8 207,226.6 202.9,226.8 198.9,227.3 194.9,228.1 191,229.3 187.2,230.7 183.6,232.5 180.1,234.5 176.8,236.8 173.8,239.4 170.9,242.2 168.4,245.3 166.1,248.5 164.1,251.9 162.5,255.5 161.2,259.2 160.2,263 159.6,266.9 159.3,270.9 159.4,274.8 159.8,278.7 160.7,282.6 161.8,286.4 163.4,290.1 165.2,293.7 167.4,297.1 169.9,300.3 172.7,303.3 175.8,306 179.1,308.5 182.7,310.7 186.4,312.6 190.3,314.2 194.4,315.4 198.5,316.3 202.8,316.8 207,317 211.2,316.8 215.5,316.3 219.6,315.4 223.7,314.2 227.6,312.6 231.3,310.7 234.9,308.5 238.2,306 241.3,303.3 244.1,300.3 246.6,297.1 248.8,293.7 250.6,290.1 252.2,286.4 253.3,282.6 254.2,278.7 254.6,274.8 254.7,270.9"/><polyline points="87.2,566 92.2,464.8 321.8,464.8 326.8,566"/><polyline points="152.6,566 153.4,531.3 260.6,531.3 261.4,566"/><polyline points="113.3,40 110,106.9 304,106.9 300.7,40"/><polyline points="164.4,40 163.9,61.8 250.1,61.8 249.6,40"/><polyline points="246.9,462.5 243.7,459.1 240.4,455.9 236.7,453.1 232.9,450.6 228.9,448.5 224.7,446.7 220.4,445.3 216,444.3 211.5,443.7 207,443.5 202.5,443.7 198,444.3 193.6,445.3 189.3,446.7 185.1,448.5 181.1,450.6 177.3,453.1 173.6,455.9 170.3,459.1 167.1,462.5"/><polyline points="173.2,108.5 175.8,111 178.6,113.3 181.6,115.4 184.9,117.2 188.3,118.7 191.8,120 195.5,121.1 199.3,121.8 203.1,122.3 207,122.4 210.9,122.3 214.7,121.8 218.5,121.1 222.2,120 225.7,118.7 229.1,117.2 232.4,115.4 235.4,113.3 238.2,111 240.8,108.5"/><polyline points="14.5,565.1 14.5,564.2 14.4,563.4 14.2,562.5 14,561.7 13.6,560.9 13.3,560.1 12.8,559.4 12.3,558.8 11.7,558.2 11.1,557.6 10.5,557.2 9.8,556.7 9,556.4 8.3,556.1 7.5,556 6.7,555.8"/><polyline points="407.3,555.8 406.5,556 405.7,556.1 405,556.4 404.2,556.7 403.5,557.2 402.9,557.6 402.3,558.2 401.7,558.8 401.2,559.4 400.7,560.1 400.4,560.9 400,561.7 399.8,562.5 399.6,563.4 399.5,564.2 399.5,565.1"/><polyline points="49.1,46.3 49.8,46.2 50.4,46.1 51.1,45.9 51.7,45.7 52.3,45.4 52.8,45.1 53.4,44.8 53.9,44.4 54.4,44 54.8,43.6 55.2,43.1 55.5,42.7 55.8,42.1 56.1,41.6 56.2,41.1 56.4,40.5"/><polyline points="357.6,40.5 357.8,41.1 357.9,41.6 358.2,42.1 358.5,42.7 358.8,43.1 359.2,43.6 359.6,44 360.1,44.4 360.6,44.8 361.2,45.1 361.7,45.4 362.3,45.7 362.9,45.9 363.6,46.1 364.2,46.2 364.9,46.3"/></g><ellipse cx="207" cy="270.9" rx="2.4" ry="1.92" fill="#f7f5ea"/><ellipse cx="207" cy="497.5" rx="2.2" ry="1.7600000000000002" fill="#f7f5ea"/><ellipse cx="207" cy="84.1" rx="1.8" ry="1.4400000000000002" fill="#f7f5ea"/><rect x="190" y="31" width="34" height="9" fill="rgba(247,245,234,.16)" stroke="#f7f5ea" stroke-width="1.6"/><rect x="185.3" y="566" width="43.5" height="12" fill="rgba(247,245,234,.16)" stroke="#f7f5ea" stroke-width="1.8"/><polygon points="22,11 30,11 326,600 -14,600" fill="url(#pg-beam)"/><circle cx="26" cy="11" r="62" fill="url(#pg-halo)"/><rect x="15" y="4" width="22" height="14" rx="1.5" fill="#0a0e0c" stroke="#2c3630" stroke-width="1"/><circle cx="18.5" cy="8" r="1.9" fill="#fffdf0"/><circle cx="23.5" cy="8" r="1.9" fill="#fffdf0"/><circle cx="28.5" cy="8" r="1.9" fill="#fffdf0"/><circle cx="33.5" cy="8" r="1.9" fill="#fffdf0"/><circle cx="18.5" cy="14" r="1.9" fill="#fffdf0"/><circle cx="23.5" cy="14" r="1.9" fill="#fffdf0"/><circle cx="28.5" cy="14" r="1.9" fill="#fffdf0"/><circle cx="33.5" cy="14" r="1.9" fill="#fffdf0"/><polygon points="384,11 392,11 88,600 428,600" fill="url(#pg-beam)"/><circle cx="388" cy="11" r="62" fill="url(#pg-halo)"/><rect x="377" y="4" width="22" height="14" rx="1.5" fill="#0a0e0c" stroke="#2c3630" stroke-width="1"/><circle cx="380.5" cy="8" r="1.9" fill="#fffdf0"/><circle cx="385.5" cy="8" r="1.9" fill="#fffdf0"/><circle cx="390.5" cy="8" r="1.9" fill="#fffdf0"/><circle cx="395.5" cy="8" r="1.9" fill="#fffdf0"/><circle cx="380.5" cy="14" r="1.9" fill="#fffdf0"/><circle cx="385.5" cy="14" r="1.9" fill="#fffdf0"/><circle cx="390.5" cy="14" r="1.9" fill="#fffdf0"/><circle cx="395.5" cy="14" r="1.9" fill="#fffdf0"/><rect width="414" height="610" fill="url(#pg-vig)"/><g fill="#010201"><circle cx="-6" cy="602.8" r="8.7"/><ellipse cx="-6" cy="620.5" rx="15.7" ry="10"/><circle cx="18.9" cy="602.2" r="8.1"/><ellipse cx="18.9" cy="619.3" rx="15.1" ry="10"/><circle cx="47" cy="604.4" r="7.7"/><ellipse cx="47" cy="621.1" rx="14.7" ry="10"/><circle cx="75.7" cy="601.4" r="8.5"/><ellipse cx="75.7" cy="618.9" rx="15.5" ry="10"/><circle cx="105.9" cy="600.4" r="9.1"/><ellipse cx="105.9" cy="618.5" rx="16.1" ry="10"/><circle cx="133.9" cy="603.4" r="8.1"/><ellipse cx="133.9" cy="620.4" rx="15.1" ry="10"/><circle cx="159.2" cy="602.4" r="8.9"/><ellipse cx="159.2" cy="620.3" rx="15.9" ry="10"/><circle cx="184.6" cy="604.7" r="7.6"/><ellipse cx="184.6" cy="621.3" rx="14.6" ry="10"/><circle cx="216.4" cy="602.2" r="7.8"/><ellipse cx="216.4" cy="619" rx="14.8" ry="10"/><circle cx="248" cy="602.1" r="8"/><ellipse cx="248" cy="619.1" rx="15" ry="10"/><circle cx="276.4" cy="601.4" r="9.2"/><ellipse cx="276.4" cy="619.6" rx="16.2" ry="10"/><circle cx="301.8" cy="602.2" r="10"/><ellipse cx="301.8" cy="621.2" rx="17" ry="10"/><circle cx="327.6" cy="601.7" r="8.9"/><ellipse cx="327.6" cy="619.5" rx="15.9" ry="10"/><circle cx="352.9" cy="601.8" r="9.4"/><ellipse cx="352.9" cy="620.2" rx="16.4" ry="10"/><circle cx="379.7" cy="604.6" r="7.7"/><ellipse cx="379.7" cy="621.3" rx="14.7" ry="10"/><circle cx="405.6" cy="602.4" r="9.7"/><ellipse cx="405.6" cy="621.1" rx="16.7" ry="10"/><circle cx="431.5" cy="602" r="9"/><ellipse cx="431.5" cy="620" rx="16" ry="10"/></g></svg><div class="players" role="list" aria-label="Formations: Coventry 3-4-2-1 at the far end, Chelsea 4-2-3-1 at the near end"><div class="pl" role="listitem" aria-label="Coventry 19 Rushworth" style="left:50%;top:10.2%;--s:0.866;--kit:#87cced;--num:#06121a"><span class="sh"></span><span class="sh"></span><span class="dot" aria-hidden="true"><b>19</b></span><span class="nm" aria-hidden="true">Rushworth</span></div><div class="pl" role="listitem" aria-label="Coventry 2 Pinnock" style="left:73.7%;top:17.7%;--s:0.878;--kit:#87cced;--num:#06121a"><span class="sh"></span><span class="sh"></span><span class="dot" aria-hidden="true"><b>2</b></span><span class="nm" aria-hidden="true">Pinnock</span></div><div class="pl" role="listitem" aria-label="Coventry 4 Thomas" style="left:50%;top:17.7%;--s:0.878;--kit:#87cced;--num:#06121a"><span class="sh"></span><span class="sh"></span><span class="dot" aria-hidden="true"><b>4</b></span><span class="nm" aria-hidden="true">Thomas</span></div><div class="pl" role="listitem" aria-label="Coventry 24 Amenda, substituted off 74 minutes" style="left:26.3%;top:17.7%;--s:0.878;--kit:#87cced;--num:#06121a"><span class="sh"></span><span class="sh"></span><span class="dot" aria-hidden="true"><b>24</b><span class="mk o"><svg><use href="#i-down"/></svg></span></span><span class="nm" aria-hidden="true">Amenda<i>74'</i></span></div><div class="pl" role="listitem" aria-label="Coventry 12 Mfuni" style="left:80.8%;top:25.2%;--s:0.890;--kit:#87cced;--num:#06121a"><span class="sh"></span><span class="sh"></span><span class="dot" aria-hidden="true"><b>12</b></span><span class="nm" aria-hidden="true">Mfuni</span></div><div class="pl" role="listitem" aria-label="Coventry 38 Hamer, yellow card" style="left:60.3%;top:25.2%;--s:0.890;--kit:#87cced;--num:#06121a"><span class="sh"></span><span class="sh"></span><span class="dot" aria-hidden="true"><b>38</b><span class="mk y"></span></span><span class="nm" aria-hidden="true">Hamer</span></div><div class="pl" role="listitem" aria-label="Coventry 29 Torp, substituted off 74 minutes" style="left:39.7%;top:25.2%;--s:0.890;--kit:#87cced;--num:#06121a"><span class="sh"></span><span class="sh"></span><span class="dot" aria-hidden="true"><b>29</b><span class="mk o"><svg><use href="#i-down"/></svg></span></span><span class="nm" aria-hidden="true">Torp<i>74'</i></span></div><div class="pl" role="listitem" aria-label="Coventry 27 van Ewijk" style="left:19.2%;top:25.2%;--s:0.890;--kit:#87cced;--num:#06121a"><span class="sh"></span><span class="sh"></span><span class="dot" aria-hidden="true"><b>27</b></span><span class="nm" aria-hidden="true">van Ewijk</span></div><div class="pl" role="listitem" aria-label="Coventry 34 Gboho, substituted off 75 minutes" style="left:61.6%;top:32.8%;--s:0.903;--kit:#87cced;--num:#06121a"><span class="sh"></span><span class="sh"></span><span class="dot" aria-hidden="true"><b>34</b><span class="mk o"><svg><use href="#i-down"/></svg></span></span><span class="nm" aria-hidden="true">Gboho<i>75'</i></span></div><div class="pl" role="listitem" aria-label="Coventry 7 Sakamoto" style="left:38.4%;top:32.8%;--s:0.903;--kit:#87cced;--num:#06121a"><span class="sh"></span><span class="sh"></span><span class="dot" aria-hidden="true"><b>7</b></span><span class="nm" aria-hidden="true">Sakamoto</span></div><div class="pl" role="listitem" aria-label="Coventry 49 Cherif, substituted off 57 minutes" style="left:50%;top:40%;--s:0.914;--kit:#87cced;--num:#06121a"><span class="sh"></span><span class="sh"></span><span class="dot" aria-hidden="true"><b>49</b><span class="mk o"><svg><use href="#i-down"/></svg></span></span><span class="nm" aria-hidden="true">Cherif<i>57'</i></span></div><div class="pl" role="listitem" aria-label="Chelsea 9 João Pedro, 3 goals, substituted off 66 minutes" style="left:50%;top:51.1%;--s:0.932;--kit:#144992;--num:#ffffff"><span class="sh"></span><span class="sh"></span><span class="dot" aria-hidden="true"><b>9</b><span class="mk g"><svg><use href="#i-ball"/></svg><b>3</b></span><span class="mk o"><svg><use href="#i-down"/></svg></span></span><span class="nm" aria-hidden="true">João Pedro<i>66'</i></span></div><div class="pl" role="listitem" aria-label="Chelsea 7 Neto" style="left:23.2%;top:59.7%;--s:0.946;--kit:#144992;--num:#ffffff"><span class="sh"></span><span class="sh"></span><span class="dot" aria-hidden="true"><b>7</b></span><span class="nm" aria-hidden="true">Neto</span></div><div class="pl" role="listitem" aria-label="Chelsea 17 Rogers, assist" style="left:50%;top:59.7%;--s:0.946;--kit:#144992;--num:#ffffff"><span class="sh"></span><span class="sh"></span><span class="dot" aria-hidden="true"><b>17</b><span class="mk a">A</span></span><span class="nm" aria-hidden="true">Rogers</span></div><div class="pl" role="listitem" aria-label="Chelsea 10 Palmer, assist, substituted off 90+3 minutes" style="left:76.8%;top:59.7%;--s:0.946;--kit:#144992;--num:#ffffff"><span class="sh"></span><span class="sh"></span><span class="dot" aria-hidden="true"><b>10</b><span class="mk a">A</span><span class="mk o"><svg><use href="#i-down"/></svg></span></span><span class="nm" aria-hidden="true">Palmer<i>90+3'</i></span></div><div class="pl" role="listitem" aria-label="Chelsea 25 Caicedo, substituted off 75 minutes" style="left:37.2%;top:68.2%;--s:0.960;--kit:#144992;--num:#ffffff"><span class="sh"></span><span class="sh"></span><span class="dot" aria-hidden="true"><b>25</b><span class="mk o"><svg><use href="#i-down"/></svg></span></span><span class="nm" aria-hidden="true">Caicedo<i>75'</i></span></div><div class="pl" role="listitem" aria-label="Chelsea 14 Henderson, substituted off 90+3 minutes" style="left:62.8%;top:68.2%;--s:0.960;--kit:#144992;--num:#ffffff"><span class="sh"></span><span class="sh"></span><span class="dot" aria-hidden="true"><b>14</b><span class="mk o"><svg><use href="#i-down"/></svg></span></span><span class="nm" aria-hidden="true">Henderson<i>90+3'</i></span></div><div class="pl" role="listitem" aria-label="Chelsea 29 Chavarría" style="left:14.4%;top:76.7%;--s:0.974;--kit:#144992;--num:#ffffff"><span class="sh"></span><span class="sh"></span><span class="dot" aria-hidden="true"><b>29</b></span><span class="nm" aria-hidden="true">Chavarría</span></div><div class="pl" role="listitem" aria-label="Chelsea 5 Lacroix, yellow card" style="left:38.1%;top:76.7%;--s:0.974;--kit:#144992;--num:#ffffff"><span class="sh"></span><span class="sh"></span><span class="dot" aria-hidden="true"><b>5</b><span class="mk y"></span></span><span class="nm" aria-hidden="true">Lacroix</span></div><div class="pl" role="listitem" aria-label="Chelsea 34 Acheampong" style="left:61.9%;top:76.7%;--s:0.974;--kit:#144992;--num:#ffffff"><span class="sh"></span><span class="sh"></span><span class="dot" aria-hidden="true"><b>34</b></span><span class="nm" aria-hidden="true">Acheampong</span></div><div class="pl" role="listitem" aria-label="Chelsea 27 Gusto, yellow card, assist, substituted off 75 minutes" style="left:85.6%;top:76.7%;--s:0.974;--kit:#144992;--num:#ffffff"><span class="sh"></span><span class="sh"></span><span class="dot" aria-hidden="true"><b>27</b><span class="mk y"></span><span class="mk a">A</span><span class="mk o"><svg><use href="#i-down"/></svg></span></span><span class="nm" aria-hidden="true">Gusto<i>75'</i></span></div><div class="pl" role="listitem" aria-label="Chelsea 1 Martínez" style="left:50%;top:85.6%;--s:0.988;--kit:#144992;--num:#ffffff"><span class="sh"></span><span class="sh"></span><span class="dot" aria-hidden="true"><b>1</b></span><span class="nm" aria-hidden="true">Martínez</span></div></div></div></div>
+      <div class="lu-team"><i class="kit" style="--kit:#144992"></i>Chelsea<small>NEAR END</small><span class="form">4-2-3-1</span></div>
+      <div class="legend" aria-label="Key">
+        <span><svg class="ic" aria-hidden="true"><use href="#i-ball"/></svg>Goal</span>
+        <span><i class="card y" aria-hidden="true"></i>Yellow card</span>
+        <span><i class="lg-a" aria-hidden="true">A</i>Assist</span>
+        <span><i class="lg-o" aria-hidden="true"><svg><use href="#i-down"/></svg></i>Subbed off</span>
+        <span><i class="lg-i" aria-hidden="true"><svg><use href="#i-up"/></svg></i>Came on</span>
+      </div>
+      <div class="dug-h"><b>THE DUGOUT</b><em>Substitutes</em></div>
+      <div class="dug"><div class="dug-col"><h3><i class="kit" style="--kit:#87cced"></i>Coventry</h3><ul><li class="bn" style="--kit:#87cced;--num:#06121a"><span class="no">23</span><span><span class="who">Thomas-Asante</span><span class="sub"><i class="lg-i" aria-hidden="true"><svg><use href="#i-up"/></svg></i><span class="sr">Came on </span>57'<span class="gap"></span><i class="lg-a" aria-hidden="true">A</i>Assist</span></span></li><li class="bn" style="--kit:#87cced;--num:#06121a"><span class="no">3</span><span><span class="who">Da Silva</span><span class="sub"><i class="lg-i" aria-hidden="true"><svg><use href="#i-up"/></svg></i><span class="sr">Came on </span>74'</span></span></li><li class="bn" style="--kit:#87cced;--num:#06121a"><span class="no">8</span><span><span class="who">Yirenkyi</span><span class="sub"><i class="lg-i" aria-hidden="true"><svg><use href="#i-up"/></svg></i><span class="sr">Came on </span>74'</span></span></li><li class="bn" style="--kit:#87cced;--num:#06121a"><span class="no">10</span><span><span class="who">Mason-Clark</span><span class="sub"><i class="lg-i" aria-hidden="true"><svg><use href="#i-up"/></svg></i><span class="sr">Came on </span>75'<span class="gap"></span><svg class="ic" aria-hidden="true"><use href="#i-ball"/></svg>Goal</span></span></li><li class="bn unused"><span class="no">5</span><span><span class="who">Rudoni</span><span class="sub">Unused</span></span></li><li class="bn unused"><span class="no">13</span><span><span class="who">Wilson</span><span class="sub">Unused</span></span></li><li class="bn unused"><span class="no">22</span><span><span class="who">Kitching</span><span class="sub">Unused</span></span></li></ul></div><div class="dug-col"><h3><i class="kit" style="--kit:#144992"></i>Chelsea</h3><ul><li class="bn" style="--kit:#144992;--num:#ffffff"><span class="no">18</span><span><span class="who">Welbeck</span><span class="sub"><i class="lg-i" aria-hidden="true"><svg><use href="#i-up"/></svg></i><span class="sr">Came on </span>66'</span></span></li><li class="bn" style="--kit:#144992;--num:#ffffff"><span class="no">3</span><span><span class="who">Fofana</span><span class="sub"><i class="lg-i" aria-hidden="true"><svg><use href="#i-up"/></svg></i><span class="sr">Came on </span>75'</span></span></li><li class="bn" style="--kit:#144992;--num:#ffffff"><span class="no">45</span><span><span class="who">Lavia</span><span class="sub"><i class="lg-i" aria-hidden="true"><svg><use href="#i-up"/></svg></i><span class="sr">Came on </span>75'<span class="gap"></span><i class="card y" aria-hidden="true"></i>Yellow</span></span></li><li class="bn" style="--kit:#144992;--num:#ffffff"><span class="no">23</span><span><span class="who">Quenda</span><span class="sub"><i class="lg-i" aria-hidden="true"><svg><use href="#i-up"/></svg></i><span class="sr">Came on </span>90+3'</span></span></li><li class="bn" style="--kit:#144992;--num:#ffffff"><span class="no">4</span><span><span class="who">Barco</span><span class="sub"><i class="lg-i" aria-hidden="true"><svg><use href="#i-up"/></svg></i><span class="sr">Came on </span>90+3'</span></span></li></ul></div></div>
+    </div>
+
+    <!-- ---------- STATS ---------- -->
+    <div class="panel p-st" id="p-stats" role="tabpanel" aria-labelledby="t-stats" hidden>
+      <div class="st-head" aria-hidden="true"><span><i class="kit" style="--kit:#87cced"></i>Coventry</span><span>Chelsea<i class="kit" style="--kit:#144992"></i></span></div><div class="poss"><div class="poss-n"><span class="led" data-n="28">28</span><span class="poss-k">POSSESSION %</span><span class="led" data-n="72">72</span></div><div class="split big" role="img" aria-label="Possession: Coventry 28 percent, Chelsea 72 percent"><i style="flex:28 1 0px;--kit:#87cced"></i><i style="flex:72 1 0px;--kit:#144992"></i></div></div><div class="sr-row"><span class="v a lo"><span class="sr">Coventry </span>11</span><span class="k">Shots</span><span class="v b hi"><span class="sr">Chelsea </span>13</span><span class="split" aria-hidden="true"><i style="flex:11 1 0px;--kit:#87cced"></i><i style="flex:13 1 0px;--kit:#144992"></i></span></div><div class="sr-row"><span class="v a"><span class="sr">Coventry </span>4</span><span class="k">On target</span><span class="v b"><span class="sr">Chelsea </span>4</span><span class="split" aria-hidden="true"><i style="flex:4 1 0px;--kit:#87cced"></i><i style="flex:4 1 0px;--kit:#144992"></i></span></div><div class="sr-row"><span class="v a lo"><span class="sr">Coventry </span>270</span><span class="k">Passes</span><span class="v b hi"><span class="sr">Chelsea </span>714</span><span class="split" aria-hidden="true"><i style="flex:270 1 0px;--kit:#87cced"></i><i style="flex:714 1 0px;--kit:#144992"></i></span></div><div class="sr-row"><span class="v a lo"><span class="sr">Coventry </span>72%</span><span class="k">Pass accuracy</span><span class="v b hi"><span class="sr">Chelsea </span>89%</span><span class="meter" aria-hidden="true"><span class="trk l"><i style="width:72%;--kit:#87cced"></i></span><span class="trk r"><i style="width:89%;--kit:#144992"></i></span></span></div><div class="sr-row"><span class="v a hi"><span class="sr">Coventry </span>5</span><span class="k">Corners</span><span class="v b lo"><span class="sr">Chelsea </span>1</span><span class="split" aria-hidden="true"><i style="flex:5 1 0px;--kit:#87cced"></i><i style="flex:1 1 0px;--kit:#144992"></i></span></div><div class="sr-row"><span class="v a hi"><span class="sr">Coventry </span>15</span><span class="k">Fouls</span><span class="v b lo"><span class="sr">Chelsea </span>11</span><span class="split" aria-hidden="true"><i style="flex:15 1 0px;--kit:#87cced"></i><i style="flex:11 1 0px;--kit:#144992"></i></span></div><div class="sr-row"><span class="v a hi"><span class="sr">Coventry </span>2</span><span class="k">Offsides</span><span class="v b lo"><span class="sr">Chelsea </span>0</span><span class="split" aria-hidden="true"><i style="flex:2 1 0px;--kit:#87cced"></i><i style="flex:0 1 0px;--kit:#144992"></i></span></div><div class="sr-row"><span class="v a lo"><span class="sr">Coventry </span>2</span><span class="k">Yellow cards</span><span class="v b hi"><span class="sr">Chelsea </span>3</span><span class="split" aria-hidden="true"><i style="flex:2 1 0px;--kit:#87cced"></i><i style="flex:3 1 0px;--kit:#144992"></i></span></div><div class="sr-row"><span class="v a lo"><span class="sr">Coventry </span>1</span><span class="k">Saves</span><span class="v b hi"><span class="sr">Chelsea </span>4</span><span class="split" aria-hidden="true"><i style="flex:1 1 0px;--kit:#87cced"></i><i style="flex:4 1 0px;--kit:#144992"></i></span></div><div class="sr-row"><span class="v a hi"><span class="sr">Coventry </span>15</span><span class="k">Tackles</span><span class="v b lo"><span class="sr">Chelsea </span>11</span><span class="split" aria-hidden="true"><i style="flex:15 1 0px;--kit:#87cced"></i><i style="flex:11 1 0px;--kit:#144992"></i></span></div><div class="sr-row"><span class="v a hi"><span class="sr">Coventry </span>15</span><span class="k">Interceptions</span><span class="v b lo"><span class="sr">Chelsea </span>6</span><span class="split" aria-hidden="true"><i style="flex:15 1 0px;--kit:#87cced"></i><i style="flex:6 1 0px;--kit:#144992"></i></span></div><div class="sr-row"><span class="v a lo"><span class="sr">Coventry </span>13</span><span class="k">Clearances</span><span class="v b hi"><span class="sr">Chelsea </span>21</span><span class="split" aria-hidden="true"><i style="flex:13 1 0px;--kit:#87cced"></i><i style="flex:21 1 0px;--kit:#144992"></i></span></div><p class="st-note">Bars show each side's share. Pass accuracy is measured against 100%.</p>
+    </div>
+
+    <div class="nodata">
+      <h3>Lights still warming up</h3>
+      <p>In this mockup the full timeline, lineups and stats are wired for one match only: Coventry v Chelsea.</p>
+      <button class="btn" type="button" data-match="cov-che">Open Coventry v Chelsea</button>
+    </div>
+  </div>
+</section>
+
+</div>
+
+<script>
+(function(){
+  'use strict';
+  var app=document.getElementById('app');
+  var day=document.getElementById('day');
+  var match=document.getElementById('match');
+  function $(id){return document.getElementById(id);}
+
+  var BALL='<svg class="ic" aria-hidden="true"><use href="#i-ball"/></svg>';
+  var M={
+    'mun-nfo':{comp:'Premier League',h:['Man Utd','#da020e'],a:['Nottm Forest','#c8102e'],s:['1','0'],status:"LIVE 67'",live:true,sr:'1 to 0, live, 67 minutes'},
+    'new-mci':{comp:'Premier League',h:['Newcastle','#000000'],a:['Man City','#99c5ea'],s:['1','2'],status:'FULL TIME',sr:'1 to 2, full time'},
+    'cov-che':{comp:'Premier League',h:['Coventry City','#87cced'],a:['Chelsea','#144992'],s:['1','3'],status:'FULL TIME',sr:'1 to 3, full time',
+      venue:'Coventry Building Society Arena',full:true,
+      hsc:BALL+"Mason-Clark 76'",asc:BALL+"João Pedro 7', 56', 62'"},
+    'cry-ars':{comp:'Premier League',h:['Crystal Palace','#0202fb'],a:['Arsenal','#e20520'],s:['12','45'],sched:true,status:'KICK-OFF · AM',sr:'not started, kick-off 12:45 AM'},
+    'sev-bet':{comp:'La Liga',h:['Sevilla','#f4f4f4'],a:['Betis','#00954c'],s:['0','0'],status:'FULL TIME',sr:'0 to 0, full time'},
+    'rma-get':{comp:'La Liga',h:['Real Madrid','#ffffff'],a:['Getafe','#005aa7'],s:['1','30'],sched:true,status:'KICK-OFF · AM',sr:'not started, kick-off 1:30 AM'}
+  };
+  var TABS=['timeline','lineups','stats'];
+
+  function setLed(el,v){el.textContent=v;el.setAttribute('data-n',v);}
+
+  function selectTab(name){
+    for(var i=0;i<TABS.length;i++){
+      var on=TABS[i]===name;
+      var t=$('t-'+TABS[i]);
+      t.setAttribute('aria-selected',on?'true':'false');
+      t.tabIndex=on?0:-1;
+      $('p-'+TABS[i]).hidden=!on;
+    }
+  }
+
+  function openMatch(id){
+    var m=M[id];
+    if(!m){return;}
+    $('m-comp').textContent=m.comp;
+    $('m-hkit').style.setProperty('--kit',m.h[1]);
+    $('m-akit').style.setProperty('--kit',m.a[1]);
+    $('m-hname').textContent=m.h[0];
+    $('m-aname').textContent=m.a[0];
+    setLed($('m-hs'),m.s[0]);
+    setLed($('m-as'),m.s[1]);
+    $('m-led').setAttribute('aria-label',m.sr);
+    $('m-sep').className='led-sep'+(m.live?' blink':(m.sched?'':' dash'));
+    $('m-score').className='m-score'+(m.sched?' is-sched':'');
+    var st=$('m-status');
+    st.textContent=m.status;
+    st.className='pill'+(m.live?' is-live':'');
+    $('m-venue').textContent=m.venue||'';
+    $('m-hsc').innerHTML=m.hsc||'';
+    $('m-asc').innerHTML=m.asc||'';
+    if(m.full){match.classList.remove('no-data');}else{match.classList.add('no-data');}
+    selectTab('timeline');
+    $('m-scroll').scrollTop=0;
+    match.classList.add('is-open');
+    match.setAttribute('aria-hidden','false');
+    day.setAttribute('aria-hidden','true');
+    try{day.inert=true;}catch(e){}
+  }
+
+  function closeMatch(){
+    match.classList.remove('is-open');
+    match.setAttribute('aria-hidden','true');
+    day.setAttribute('aria-hidden','false');
+    try{day.inert=false;}catch(e){}
+  }
+
+  function setDay(d){
+    var btns=document.querySelectorAll('.day-btn');
+    for(var i=0;i<btns.length;i++){
+      var on=btns[i].getAttribute('data-day')===d;
+      if(on){btns[i].classList.add('is-on');}else{btns[i].classList.remove('is-on');}
+      btns[i].setAttribute('aria-pressed',on?'true':'false');
+    }
+    var today=d==='today';
+    $('day-today').hidden=!today;
+    $('day-off').hidden=today;
+    if(today){app.classList.remove('lights-off');}else{app.classList.add('lights-off');}
+    if(!today){$('off-date').textContent=d==='prev'?'Saturday 26 December':'Monday 28 December';}
+    $('d-scroll').scrollTop=0;
+  }
+
+  document.addEventListener('click',function(e){
+    var el=e.target;
+    while(el&&el!==document){
+      if(el.getAttribute){
+        if(el.hasAttribute('data-match')){openMatch(el.getAttribute('data-match'));return;}
+        if(el.hasAttribute('data-tab')){selectTab(el.getAttribute('data-tab'));return;}
+        if(el.hasAttribute('data-day')){setDay(el.getAttribute('data-day'));return;}
+        if(el.hasAttribute('data-close')){closeMatch();return;}
+      }
+      el=el.parentNode;
+    }
+  });
+  document.addEventListener('keydown',function(e){
+    if(e.key==='Escape'&&match.classList.contains('is-open')){closeMatch();}
+  });
+})();
+</script>
+</body>
+</html>

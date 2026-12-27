@@ -1,1 +1,33 @@
-{"version":"0.0.1","configurations":[{"name":"ninety-plus","runtimeExecutable":"python3","runtimeArgs":["-m","http.server","8790","--bind","127.0.0.1","--directory","app"],"port":8790}]}
+{
+ "version": "0.0.1",
+ "configurations": [
+  {
+   "name": "ninety-plus",
+   "runtimeExecutable": "python3",
+   "runtimeArgs": [
+    "-m",
+    "http.server",
+    "8790",
+    "--bind",
+    "127.0.0.1",
+    "--directory",
+    "app"
+   ],
+   "port": 8790
+  },
+  {
+   "name": "ninety-plus-mockups",
+   "runtimeExecutable": "python3",
+   "runtimeArgs": [
+    "-m",
+    "http.server",
+    "8791",
+    "--bind",
+    "127.0.0.1",
+    "--directory",
+    "."
+   ],
+   "port": 8791
+  }
+ ]
+}

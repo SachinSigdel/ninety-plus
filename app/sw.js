@@ -1,6 +1,6 @@
 // Keeps the app itself opening without a connection. Scores are saved by app.js.
-const CACHE = 'ninety-plus-1';
-const FILES = ['./', 'index.html', 'style.css', 'app.js', 'logic.js', 'manifest.webmanifest', 'icon-180.png', 'icon-512.png'];
+const CACHE = 'ninety-plus-2';
+const FILES = ['./', 'index.html', 'style.css', 'app.js', 'logic.js', 'match.js', 'pitch.js', 'manifest.webmanifest', 'icon-180.png', 'icon-512.png'];
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES)).then(() => self.skipWaiting()));
 });
