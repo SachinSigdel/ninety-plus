@@ -14,14 +14,15 @@ const store = {
   get(k, fallback) { try { return JSON.parse(localStorage.getItem(k)) ?? fallback; } catch { return fallback; } },
   set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch { return false; } },
 };
-const favourites = new Set(store.get('favourites', []));
+// Until the user follows or unfollows anyone, Manchester United (their team) is followed.
+const favourites = new Set(store.get('favourites', null) ?? ['360']);
 
 const el = (tag, props = {}, ...kids) => {
   const n = Object.assign(document.createElement(tag), props);
   n.append(...kids.filter((k) => k != null));
   return n;
 };
-const matches = () => L.onDay(Object.values(state.parts).flat(), state.day);
+const matches = () => L.visible(L.onDay(Object.values(state.parts).flat(), state.day), favourites);
 
 // ---------- loading ----------
 async function getPart(league, date) {
@@ -30,8 +31,53 @@ async function getPart(league, date) {
   try {
     const r = await fetch(`${FEED}/${league}/scoreboard?dates=${date}`, { signal: ctl.signal, cache: 'no-store' });
     if (!r.ok) throw new Error(`HTTP ${r.status}`);
-    return L.parseFeed(await r.json(), league);
+    const json = await r.json();
+    // A competition added from a team's schedule has no logo yet; the scores feed names it.
+    const known = L.LEAGUES.find((l) => l.id === league);
+    const logo = L.logoId(json?.leagues?.[0]?.logos?.[0]?.href);
+    if (known && !known.logo && logo) { known.logo = logo; logos[league] = logo; store.set('logos', logos); listShows = null; }
+    return L.parseFeed(json, league);
   } finally { clearTimeout(t); }
+}
+
+// ---------- followed teams' competitions ----------
+const DAY = 86400000;
+const logos = store.get('logos', {}); // league id -> logo number
+let extra = store.get('extra', {}); // team id -> { at, leagues } from that team's schedule
+const leagueIds = () => L.LEAGUES.map((l) => l.id).join();
+// Rebuilds the list of competitions from what is known; true when it changed.
+function applyLeagues() {
+  const before = leagueIds();
+  L.setExtraLeagues([...favourites].flatMap((id) => extra[id]?.leagues ?? []), logos);
+  return leagueIds() !== before;
+}
+async function getJson(url) {
+  const ctl = new AbortController();
+  const t = setTimeout(() => ctl.abort(), 20000);
+  try {
+    const r = await fetch(url, { signal: ctl.signal });
+    if (!r.ok) throw new Error(`HTTP ${r.status}`);
+    return await r.json();
+  } finally { clearTimeout(t); }
+}
+// Looks up each followed team's competitions once a day (its fixtures and its results), then reloads if the list changed.
+let syncing = false;
+async function syncLeagues() {
+  if (applyLeagues()) refresh();
+  if (syncing) return;
+  syncing = true;
+  for (const id of [...favourites]) {
+    if (extra[id] && Date.now() - extra[id].at < DAY) continue;
+    try {
+      const base = `${FEED}/all/teams/${encodeURIComponent(id)}/schedule`;
+      const found = L.teamLeagues(...await Promise.all([getJson(`${base}?fixture=true`), getJson(base)]));
+      extra[id] = { at: Date.now(), leagues: found };
+    } catch { /* keep what was known; tried again next time the app opens */ }
+  }
+  extra = Object.fromEntries(Object.entries(extra).filter(([id]) => favourites.has(id)));
+  store.set('extra', extra);
+  syncing = false;
+  if (applyLeagues()) refresh();
 }
 
 function saveDay(key) {
@@ -184,7 +230,7 @@ function board(m, { full = false, stale = '', live = m.state === 'live', stars =
   const done = L.progress(m);
   const bar = done === null ? null : el('span', { className: 'progress' }, el('i'));
   if (bar) bar.firstChild.style.width = `${Math.round(done * 100)}%`;
-  const league = L.LEAGUES.find((l) => l.id === m.league);
+  const league = L.LEAGUES.find((l) => l.id === m.league) ?? { name: '' }; // an open match can outlive its competition being unfollowed
   const b = el('span', { className: `board${live ? ' is-live' : ''}` },
     el('span', { className: 'board-top' }, el('span', { className: 'in' }, leagueLogo(league), league.name), el('span', { className: 'pill', textContent: L.pillLabel(m, stale) })),
     el('span', { className: 'board-main' }, club('home'), result, club('away')), bar,
@@ -197,7 +243,7 @@ function board(m, { full = false, stale = '', live = m.state === 'live', stars =
 
 function heroCard(m) {
   // The card sits under no league heading, so its spoken name says the competition too.
-  const b = el('button', { className: 'hero', ariaLabel: `${L.LEAGUES.find((l) => l.id === m.league).name}, ${L.spoken(m)}`, onclick: () => openSheet(m.id) }, board(m));
+  const b = el('button', { className: 'hero', ariaLabel: `${L.LEAGUES.find((l) => l.id === m.league)?.name ?? ''}, ${L.spoken(m)}`, onclick: () => openSheet(m.id) }, board(m));
   b.dataset.id = m.id;
   return b;
 }
@@ -225,7 +271,7 @@ function notice() {
   let text = '', warn = false;
   if (state.failed.length) {
     warn = true;
-    const leagues = [...new Set(state.failed.map((k) => L.LEAGUES.find((l) => k.startsWith(`${l.id}:`)).name))];
+    const leagues = [...new Set(state.failed.map((k) => L.LEAGUES.find((l) => k.startsWith(`${l.id}:`))?.name).filter(Boolean))];
     const what = leagues.length === L.LEAGUES.length ? 'scores' : leagues.join(', ');
     text = `Couldn’t update ${what}. ${at ? `Last updated ${at}.` : 'Trying again.'}`;
   } else if (state.loading && !state.updated) text = 'Loading scores';
@@ -283,7 +329,7 @@ function render() {
         'Check your connection. The app keeps trying.', el('br'), el('button', { textContent: 'Try now', onclick: () => refresh() })));
     } else {
       $('list').replaceChildren(el('div', { className: 'empty' }, el('strong', { textContent: 'No matches' }),
-        'None of your six leagues play on this day.'));
+        'None of your competitions play on this day.'));
     }
   }
   if (state.openId) { drawSheet(); syncDetails(); }
@@ -493,7 +539,7 @@ function drawSheet() {
   const star = (s) => {
     const t = m[s], on = favourites.has(t.id);
     const b = el('button', { className: 'star', textContent: on ? '★ Following' : '☆ Follow', ariaPressed: String(on), ariaLabel: `Follow ${t.fullName}`,
-      onclick: () => { on ? favourites.delete(t.id) : favourites.add(t.id); store.set('favourites', [...favourites]); render(); } });
+      onclick: () => { on ? favourites.delete(t.id) : favourites.add(t.id); store.set('favourites', [...favourites]); render(); syncLeagues(); } });
     b.dataset.focus = `star-${s}`;
     return b;
   };
@@ -566,6 +612,7 @@ document.addEventListener('visibilitychange', () => {
   retryPictures(false);
   if (!newDay()) refresh();
   syncDetails(true);
+  syncLeagues();
 });
 window.addEventListener('online', () => { retryPictures(true); refresh(); });
 // iOS shows a pressed state (:active) only on pages that listen for touches.
@@ -577,4 +624,6 @@ fetch('kits.json').then((r) => (r.ok ? r.json() : {})).then((k) => { kits = k ??
 darkMode.addEventListener?.('change', redraw);
 
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+applyLeagues();
 show(L.dayFromOffset(0));
+syncLeagues();
