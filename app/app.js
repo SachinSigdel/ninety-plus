@@ -113,7 +113,6 @@ const named = (day) => {
   if (offset === 1) return 'Tomorrow';
   return day.toLocaleDateString([], { weekday: 'long' });
 };
-const brief = (day) => L.dayDiff(day, new Date()) === 0 ? 'Today' : day.toLocaleDateString([], { weekday: 'short' });
 const put = (id, text) => { const n = $(id); if (n.textContent !== text) n.textContent = text; };
 
 function lost(m, side) {
@@ -130,13 +129,84 @@ function scoreEl(m, side) {
     t.pens != null ? el('small', { textContent: `(${t.pens}) ` }) : null, String(t.score));
 }
 
+// ---------- pictures: club crests, league logos, kits ----------
+const darkMode = matchMedia('(prefers-color-scheme: dark)');
+const px = (size) => size * 3; // sharp on a 3x phone screen
+const broken = new Set(); // links that failed, so a redraw does not ask for them again
+// A failure with no connection says nothing about the link. One with a connection is remembered, but only the
+// missing dark versions for good: the rest are tried again when the app comes back to the front or online.
+const retryPictures = (all) => {
+  const before = broken.size;
+  for (const u of [...broken]) if (all || !u.includes('/500-dark/')) broken.delete(u);
+  if (all || broken.size !== before) redraw();
+};
+// An image that tries each link in turn and, when none loads, is replaced by fallback().
+function picture(urls, cls, fallback) {
+  const list = urls.filter((u) => u && !broken.has(u));
+  if (!list.length) return fallback();
+  const img = el('img', { className: cls, alt: '' });
+  let i = 0;
+  img.onerror = () => {
+    if (navigator.onLine) broken.add(list[i]);
+    i += 1;
+    if (i < list.length) img.src = list[i]; else img.replaceWith(fallback());
+  };
+  img.src = list[0];
+  return img;
+}
+// The club's crest; without one (offline, or the feed has none) its kit colour as before.
+const crest = (team, size, big = false) => picture(
+  [darkMode.matches && L.crestUrl(team.logo, px(size), true), L.crestUrl(team.logo, px(size))],
+  big ? 'crest big' : 'crest', () => kit(team, big ? 'kit big' : 'kit'));
+const leagueLogo = (league) => picture(
+  [darkMode.matches && L.leagueLogoUrl(league, px(20), true), L.leagueLogoUrl(league, px(20))], 'league', () => document.createTextNode(''));
+let kits = {};
+const jersey = (team) => picture([L.kitUrl(kits, team.id)], 'jersey', () => document.createTextNode(''));
+
+const redCards = (m, s) => m.events.filter((e) => e.kind === 'red' && e.teamId === m[s].id).length;
+const kit = (team, cls = 'kit') => { const k = el('i', { className: cls }); k.style.setProperty('--kit', team.color); return k; };
+
+// The scoreboard card: the featured match on the day screen, and the top of the match screen.
+// Built from inline elements only, so it can sit inside a button.
+function board(m, { full = false, stale = '', live = m.state === 'live', stars = null } = {}) {
+  const club = (s) => {
+    const reds = redCards(m, s);
+    return el('span', { className: `club${lost(m, s) ? ' lost' : ''}` }, crest(m[s], 56, true),
+      el('b', { textContent: full ? m[s].fullName : m[s].name }),
+      reds ? el('i', { className: 'reds', textContent: reds, ariaLabel: `${reds} red card${reds > 1 ? 's' : ''}` }) : null,
+      stars ? stars(s) : null);
+  };
+  const num = (s) => el('span', { className: `goals${lost(m, s) ? ' lost' : ''}`, textContent: m[s].score });
+  const pens = m.home.pens != null && m.away.pens != null ? `${m.home.pens}–${m.away.pens} on penalties` : '';
+  const result = L.started(m)
+    ? el('span', { className: 'result' }, num('home'), el('span', { className: 'dash', textContent: '–' }), num('away'), pens ? el('small', { textContent: pens }) : null)
+    : el('span', { className: 'result' }, el('span', { className: 'kick', textContent: m.state === 'soon' ? L.kickoffTime(m) : '–' }));
+  const done = L.progress(m);
+  const bar = done === null ? null : el('span', { className: 'progress' }, el('i'));
+  if (bar) bar.firstChild.style.width = `${Math.round(done * 100)}%`;
+  const league = L.LEAGUES.find((l) => l.id === m.league);
+  const b = el('span', { className: `board${live ? ' is-live' : ''}` },
+    el('span', { className: 'board-top' }, el('span', { className: 'in' }, leagueLogo(league), league.name), el('span', { className: 'pill', textContent: L.pillLabel(m, stale) })),
+    el('span', { className: 'board-main' }, club('home'), result, club('away')), bar,
+    full ? el('span', { className: 'meta', textContent: [`${m.state === 'off' && !L.started(m) ? 'Was due' : 'Kick-off'} ${L.kickoffTime(m)}`, m.venue].filter(Boolean).join(' · ') }) : null);
+  // Faint enough that the dim text over it stays readable whatever the kit colour.
+  b.style.setProperty('--home', `${m.home.color}1f`);
+  b.style.setProperty('--away', `${m.away.color}1f`);
+  return b;
+}
+
+function heroCard(m) {
+  // The card sits under no league heading, so its spoken name says the competition too.
+  const b = el('button', { className: 'hero', ariaLabel: `${L.LEAGUES.find((l) => l.id === m.league).name}, ${L.spoken(m)}`, onclick: () => openSheet(m.id) }, board(m));
+  b.dataset.id = m.id;
+  return b;
+}
+
 function row(m) {
   const side = (s) => {
-    const reds = m.events.filter((e) => e.kind === 'red' && e.teamId === m[s].id).length;
-    const d = el('div', { className: `side${lost(m, s) ? ' lost' : ''}` }, el('span', { textContent: m[s].name }),
+    const reds = redCards(m, s);
+    return el('div', { className: `side${lost(m, s) ? ' lost' : ''}` }, crest(m[s], 24), el('span', { textContent: m[s].name }),
       reds ? el('i', { className: 'reds', textContent: reds, ariaLabel: `${reds} red card${reds > 1 ? 's' : ''}` }) : null);
-    d.style.setProperty('--kit', m[s].color);
-    return d;
   };
   const b = el('button', { className: `match is-${m.state}`, ariaLabel: L.spoken(m), onclick: () => openSheet(m.id) },
     el('div', { className: 'when', textContent: L.statusLabel(m) }),
@@ -164,24 +234,48 @@ function notice() {
   n.classList.toggle('warn', warn);
 }
 
+// The week strip: three days either side of the one on screen.
+let stripShows;
+function strip() {
+  const today = new Date();
+  const shows = `${L.dayKey(state.day)} ${L.dayKey(today)}`;
+  if (shows === stripShows) return;
+  stripShows = shows;
+  const focused = $('strip').contains(document.activeElement);
+  $('strip').replaceChildren(...[-3, -2, -1, 0, 1, 2, 3].map((o) => {
+    const d = L.dayFromOffset(o, state.day);
+    const isToday = L.dayDiff(d, today) === 0;
+    const b = el('button', { className: isToday ? 'is-today' : '', ariaLabel: `${named(d)}, ${d.toLocaleDateString([], { day: 'numeric', month: 'long' })}`, onclick: () => show(d) },
+      el('small', { textContent: d.toLocaleDateString([], { weekday: 'short' }) }), el('b', { textContent: d.getDate() }));
+    if (o === 0) b.setAttribute('aria-current', 'date');
+    return b;
+  }));
+  // The day just chosen was rebuilt with the rest; keyboard and screen-reader focus stay on it.
+  if (focused) $('strip').querySelector('[aria-current]').focus({ preventScroll: true });
+  $('today').hidden = L.dayDiff(state.day, today) === 0;
+}
+
 let listShows; // what the list was last built from: an update that changes nothing leaves the rows alone
 function render() {
-  put('prev', `‹ ${brief(L.dayFromOffset(-1, state.day))}`);
-  put('next', `${brief(L.dayFromOffset(1, state.day))} ›`);
   put('dayname', named(state.day));
-  put('daydate', state.day.toLocaleDateString([], { day: 'numeric', month: 'long' }));
+  // Further off than Yesterday or Tomorrow the title is the weekday itself, so the line under it leaves it out.
+  const near = Math.abs(L.dayDiff(state.day, new Date())) <= 1;
+  put('daydate', state.day.toLocaleDateString([], { ...(near ? { weekday: 'long' } : {}), day: 'numeric', month: 'long' }));
+  strip();
   notice();
 
-  const sections = L.buildSections(matches(), favourites);
+  const hero = L.pickHero(matches(), favourites);
+  const sections = L.buildSections(matches().filter((m) => m !== hero), favourites);
   // Blank only for a first load with nothing to show yet; later loads keep the message that is there.
-  const view = sections.length ? 'rows' : state.loading && !state.updated && !state.failed.length ? 'blank' : state.failed.length ? 'error' : 'none';
-  const shows = JSON.stringify([view, sections]);
+  const view = sections.length || hero ? 'rows' : state.loading && !state.updated && !state.failed.length ? 'blank' : state.failed.length ? 'error' : 'none';
+  const shows = JSON.stringify([view, hero, sections]);
   if (shows !== listShows) {
     listShows = shows;
     const focused = document.activeElement?.dataset?.id;
     if (view === 'rows') {
-      $('list').replaceChildren(...sections.map((s) =>
-        el('section', {}, el('h2', { textContent: s.name }), ...s.matches.map(row))));
+      $('list').replaceChildren(...(hero ? [heroCard(hero)] : []), ...sections.map((s) =>
+        el('section', {}, el('h2', {}, el('span', {}, s.logo ? leagueLogo(s) : null, s.name), el('small', {}, String(s.matches.length), el('span', { className: 'sr', textContent: s.matches.length === 1 ? ' match' : ' matches' }))),
+          el('div', { className: 'group' }, ...s.matches.map(row)))));
       if (focused) $('list').querySelector(`[data-id="${CSS.escape(focused)}"]`)?.focus({ preventScroll: true });
     } else if (view === 'blank') $('list').replaceChildren();
     else if (view === 'error') {
@@ -309,7 +403,7 @@ function lineupsPanel(m, entry) {
     if (!data) return [note('Loading lineups')];
     return [note(m.state === 'soon' ? 'Lineups aren’t out yet. They usually appear about an hour before kick-off.' : 'No lineups are available for this match.')];
   }
-  const head = (team, side, where) => el('div', { className: `side-head ${where}` }, el('b', { textContent: team.fullName }),
+  const head = (team, side, where) => el('div', { className: `side-head ${where}` }, el('b', {}, jersey(team), team.fullName),
     el('span', { textContent: side ? [side.formation, side.confirmed ? '' : 'incomplete'].filter(Boolean).join(' · ') : 'lineup not available' }));
   // Each side is its own named group, so a screen reader says whose players follow.
   const starters = (team, side, end) => side && el('div', { role: 'group', ariaLabel: `${team.fullName} starters` },
@@ -355,18 +449,21 @@ function statsPanel(m, entry) {
 function timelinePanel(m) {
   const word = { goal: 'Goal', yellow: 'Yellow card', red: 'Red card' };
   const events = m.events.map((e) => {
-    const who = e.teamId === m.home.id ? m.home.name : e.teamId === m.away.id ? m.away.name : '';
+    const away = e.teamId === m.away.id;
+    const who = away ? m.away.name : e.teamId === m.home.id ? m.home.name : '';
     // The feed credits an own goal to the side that benefits.
-    const info = e.note === 'own goal' ? `Own goal, counts for ${who}` : [who, e.note].filter(Boolean).join(', ');
-    return el('li', {}, el('span', { className: 'min', textContent: e.minute }),
-      el('i', { className: `mark ${e.kind}`, role: 'img', ariaLabel: word[e.kind] }),
-      el('div', {}, e.player || word[e.kind], el('small', { textContent: info })));
+    const info = e.note === 'own goal' ? (who ? `Own goal, counts for ${who}` : 'Own goal') : [word[e.kind], e.note].filter(Boolean).join(', ');
+    const what = el('span', { className: 'ev' }, el('i', { className: `mark ${e.kind}`, ariaHidden: 'true' }),
+      el('span', {}, e.player || word[e.kind], el('small', { textContent: info }), who ? el('span', { className: 'sr', textContent: `, ${who}` }) : null));
+    // Without a team from the feed the event goes on neither side, rather than be shown as the home team's.
+    if (!who) return el('li', { className: 'unsided' }, el('span', { className: 'min', textContent: e.minute }), what);
+    return el('li', { className: away ? 'away' : 'home' }, away ? el('span') : what, el('span', { className: 'min', textContent: e.minute }), away ? what : el('span'));
   });
   const empty = m.state === 'soon' ? 'Goals and cards appear here once the match starts.'
     : L.started(m) ? 'No goals or cards.' : null;
   return [
+    events.length ? el('div', { className: 'sides', ariaHidden: 'true' }, el('span', {}, crest(m.home, 24), m.home.name), el('span', {}, m.away.name, crest(m.away, 24))) : null,
     events.length ? el('ul', { className: 'events' }, ...events) : empty && note(empty),
-    note([L.LEAGUES.find((l) => l.id === m.league).name, `${m.state === 'off' && !L.started(m) ? 'Was due' : 'Kick-off'} ${L.kickoffTime(m)}`, m.venue].filter(Boolean).join(' · ')),
   ];
 }
 
@@ -386,19 +483,19 @@ function drawSheet() {
   const entry = details.get(m.id);
   // The day list's notice is covered by this screen, so a score that has stopped updating says so here.
   const late = behind(m), at = updatedAt();
-  const status = late ? `${L.statusLabel(m)} · ${at ? `last updated ${at}` : 'not up to date'}` : L.statusLabel(m);
-  const shows = JSON.stringify([m, status, state.tab, favourites.has(m.home.id), favourites.has(m.away.id),
+  const stale = late ? (at ? `last updated ${at}` : 'not up to date') : '';
+  const shows = JSON.stringify([m, stale, state.tab, favourites.has(m.home.id), favourites.has(m.away.id),
     entry?.data, entry?.failed, entry?.failed && entry.loading, catchingUp(entry)]);
   if (shows === sheetShows) return;
   sheetShows = shows;
   const top = sheet.scrollTop;
   const focus = document.activeElement?.dataset?.focus;
-  const teamRow = (s) => {
+  const star = (s) => {
     const t = m[s], on = favourites.has(t.id);
-    const star = el('button', { className: 'star', textContent: on ? '★' : '☆', ariaPressed: String(on), ariaLabel: `Follow ${t.fullName}`,
+    const b = el('button', { className: 'star', textContent: on ? '★ Following' : '☆ Follow', ariaPressed: String(on), ariaLabel: `Follow ${t.fullName}`,
       onclick: () => { on ? favourites.delete(t.id) : favourites.add(t.id); store.set('favourites', [...favourites]); render(); } });
-    star.dataset.focus = `star-${s}`;
-    return el('div', { className: 'team' }, star, el('b', { textContent: t.fullName }), scoreEl(m, s));
+    b.dataset.focus = `star-${s}`;
+    return b;
   };
   const close = el('button', { textContent: '‹ Scores', ariaLabel: 'Back to scores', onclick: () => sheet.close() });
   close.dataset.focus = 'close';
@@ -420,8 +517,8 @@ function drawSheet() {
   const panel = el('div', { id: 'panel', role: 'tabpanel', className: `panel ${state.tab}` }, ...body);
   panel.setAttribute('aria-labelledby', `tab-${state.tab}`);
   sheet.replaceChildren(
-    el('div', { className: 'bar' }, close, el('span', { className: m.state === 'live' && !late ? 'now' : '', textContent: status })),
-    teamRow('home'), teamRow('away'), tabs, panel);
+    el('div', { className: 'bar' }, close),
+    el('div', { className: 'top' }, board(m, { full: true, stale, live: m.state === 'live' && !late, stars: star })), tabs, panel);
   sheet.scrollTop = top;
   if (focus) sheet.querySelector(`[data-focus="${focus}"]`)?.focus({ preventScroll: true });
 }
@@ -462,19 +559,22 @@ $('sheet').addEventListener('close', () => {
   newDay();
 });
 
-const goTo = (offset) => show(L.dayFromOffset(offset, state.day));
-$('prev').onclick = () => goTo(-1);
-$('next').onclick = () => goTo(1);
 $('today').onclick = () => { todayKey = L.dayKey(new Date()); show(L.dayFromOffset(0)); };
 
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) { clearTimeout(timer); stopDetails(); return; }
+  retryPictures(false);
   if (!newDay()) refresh();
   syncDetails(true);
 });
-window.addEventListener('online', () => refresh());
+window.addEventListener('online', () => { retryPictures(true); refresh(); });
 // iOS shows a pressed state (:active) only on pages that listen for touches.
 document.addEventListener('touchstart', () => {}, { passive: true });
+
+// Redraw everything: the pictures on screen depend on the kit list and on light or dark.
+const redraw = () => { listShows = sheetShows = null; render(); };
+fetch('kits.json').then((r) => (r.ok ? r.json() : {})).then((k) => { kits = k ?? {}; redraw(); }).catch(() => {});
+darkMode.addEventListener?.('change', redraw);
 
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 show(L.dayFromOffset(0));

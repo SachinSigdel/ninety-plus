@@ -139,3 +139,76 @@ test('day differences are whole calendar days, across a clock change too', () =>
   assert.equal(L.dayDiff(new Date(2026, 2, 30), new Date(2026, 2, 28)), 2);
   assert.equal(L.dayDiff(L.dayFromOffset(-1, new Date(2026, 2, 1)), new Date(2026, 2, 1)), -1);
 });
+
+test('featured match: live first, a followed team before others, else followed next, else followed latest', () => {
+  const at = (id, o) => parse({ id, ...o });
+  const liveA = at('liveA', { state: 'in', date: '2026-12-27T14:00Z' });
+  const liveFav = at('liveFav', { state: 'in', date: '2026-12-27T16:00Z', homeId: '99' });
+  const soonFav = at('soonFav', { date: '2026-12-27T20:00Z', homeId: '99' });
+  const laterFav = at('laterFav', { date: '2026-12-27T22:00Z', homeId: '99' });
+  const doneFav = at('doneFav', { state: 'post', date: '2026-12-27T12:00Z', homeId: '99' });
+  const done = at('done', { state: 'post' });
+  const favs = new Set(['99']);
+  assert.equal(L.pickHero([done, liveA, liveFav, soonFav], favs).id, 'liveFav');
+  assert.equal(L.pickHero([done, liveA, soonFav], favs).id, 'liveA');
+  assert.equal(L.pickHero([done, laterFav, soonFav, doneFav], favs).id, 'soonFav');
+  assert.equal(L.pickHero([done, doneFav], favs).id, 'doneFav');
+  assert.equal(L.pickHero([done, soonFav], new Set()), null);
+  assert.equal(L.pickHero([], favs), null);
+  // A followed team's postponed match is still theirs to feature when there is nothing else.
+  const offFav = at('offFav', { state: 'pre', name: 'STATUS_POSTPONED', homeId: '99' });
+  assert.equal(L.pickHero([done, offFav], favs).id, 'offFav');
+});
+
+test('featured match: equal kick-offs are settled by league order, then home name', () => {
+  const live = (id, league, name) => { const m = L.parseMatch(raw({ id, state: 'in', date: '2026-07-20T15:00Z' }), league); m.home.name = name; return m; };
+  const a = live('a', 'fra.1', 'Lyon'), b = live('b', 'eng.1', 'Wolves'), c = live('c', 'eng.1', 'Arsenal');
+  for (const list of [[a, b, c], [c, b, a], [b, a, c]]) assert.equal(L.pickHero(list, new Set()).id, 'c');
+  assert.equal(L.pickHero([a, b], new Set()).id, 'b');
+});
+
+test('scoreboard pill: Kick-off before the start, and the stale warning is never dropped', () => {
+  const soon = parse(), live = parse({ state: 'in', name: 'STATUS_SECOND_HALF', clock: "67'" });
+  assert.equal(L.pillLabel(soon), 'Kick-off');
+  assert.equal(L.pillLabel(soon, 'last updated 19:58'), 'Kick-off · last updated 19:58');
+  assert.equal(L.pillLabel(live), "67'");
+  assert.equal(L.pillLabel(live, 'not up to date'), "67' · not up to date");
+  assert.equal(L.pillLabel(parse({ state: 'post' })), 'FT');
+});
+
+test('match progress from the clock text', () => {
+  const live = (o) => L.progress(parse({ state: 'in', name: 'STATUS_SECOND_HALF', ...o }));
+  assert.equal(live({ clock: "45'" }), 0.5);
+  assert.ok(Math.abs(live({ clock: "67'" }) - 67 / 90) < 1e-9);
+  // Stoppage time is still being played: not a full bar.
+  assert.equal(live({ clock: "90'+4'" }), 0.97);
+  assert.equal(live({ clock: "120'+2'", name: 'STATUS_OVERTIME' }), 0.97);
+  assert.equal(live({ name: 'STATUS_SHOOTOUT', clock: "120'" }), 1);
+  // Extra time is measured against 120 minutes from its first minute, and so is the wait before it.
+  assert.equal(live({ name: 'STATUS_OVERTIME', clock: "90'" }), 0.75);
+  assert.equal(live({ name: 'STATUS_END_OF_REGULATION', clock: "90'" }), 0.75);
+  assert.ok(live({ clock: "91'", name: 'STATUS_OVERTIME' }) > 0.75);
+  assert.equal(live({ clock: "45'+3'", name: 'STATUS_FIRST_HALF' }), 0.5);
+  assert.equal(live({ name: 'STATUS_HALFTIME', clock: "45'" }), 0.5);
+  assert.ok(Math.abs(live({ clock: "105'" }) - 105 / 120) < 1e-9);
+  assert.equal(live({ clock: '' }), null);
+  assert.equal(L.progress(parse({ state: 'post' })), null);
+  assert.equal(L.progress(parse()), null);
+});
+
+test('picture links: crest sizes, dark versions, league logos and kits', () => {
+  const logo = 'https://a.espncdn.com/i/teamlogos/soccer/500/363.png';
+  assert.equal(L.crestUrl(logo, 72), 'https://a.espncdn.com/combiner/i?img=/i/teamlogos/soccer/500/363.png&h=72&w=72');
+  assert.equal(L.crestUrl(logo, 72, true), 'https://a.espncdn.com/combiner/i?img=/i/teamlogos/soccer/500-dark/363.png&h=72&w=72');
+  for (const bad of ['', undefined, null, 42, 'https://example.com/i/teamlogos/soccer/500/363.png', 'https://a.espncdn.com/i/teamlogos/soccer/500/363.png?x=1&y=2', 'javascript:alert(1)'])
+    assert.equal(L.crestUrl(bad, 72), '');
+  assert.equal(L.leagueLogoUrl(L.LEAGUES[0], 60), 'https://a.espncdn.com/combiner/i?img=/i/leaguelogos/soccer/500/23.png&h=60&w=60');
+  assert.match(L.leagueLogoUrl(L.LEAGUES[0], 60, true), /500-dark\/23\.png/);
+  assert.equal(L.leagueLogoUrl({ id: 'mine' }, 60), '');
+  const kits = { 363: 'https://r2.thesportsdb.com/images/media/team/equipment/abc.png', 1: 'https://example.com/x.png' };
+  assert.equal(L.kitUrl(kits, '363'), 'https://r2.thesportsdb.com/images/media/team/equipment/abc.png/small');
+  assert.equal(L.kitUrl(kits, '1'), '');
+  assert.equal(L.kitUrl(kits, '999'), '');
+  assert.equal(L.kitUrl(undefined, '363'), '');
+  assert.equal(parse().home.logo, '');
+});
