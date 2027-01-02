@@ -317,7 +317,7 @@ function strip() {
       // The first of a month carries the month's name, so the bar says where you are after a long scroll.
       const first = d.getDate() === 1;
       const b = el('button', { className: `${from + i === 0 ? 'is-today' : ''}${first ? ' is-first' : ''}`, ariaLabel: `${named(d)}, ${d.toLocaleDateString([], { day: 'numeric', month: 'long' })}`, onclick: () => show(d) },
-        el('small', { textContent: d.toLocaleDateString([], first ? { month: 'short' } : { weekday: 'short' }) }), el('b', { textContent: d.getDate() }));
+        el('small', { textContent: from + i === 0 ? 'Today' : d.toLocaleDateString([], first ? { month: 'short' } : { weekday: 'short' }) }), el('b', { textContent: d.getDate() }));
       b.dataset.day = L.dayKey(d);
       return b;
     }));
