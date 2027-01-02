@@ -531,14 +531,18 @@ function face(p, team) {
 // Player photos are looked up by name, one every few seconds, and remembered for good; see photos.js.
 const photos = createPhotos();
 const club = (team) => ({ id: team.id, name: team.fullName, names: [team.name] });
-const photoFor = (p, team) => photos.photoUrl(p, club(team));
+// photos.json (built by tools/fetch_photos.py) gives most players a studio headshot at once; anyone missing
+// from it falls back to the slower look-up by name.
+let headshots = {};
+const photoFor = (p, team) => (headshots[p.id] ? `https://media.api-sports.io/football/players/${headshots[p.id]}.png` : photos.photoUrl(p, club(team)));
 let photoCount = 0; // goes up with every photo found, so the open lineups are drawn again
 function wantPhotos(m, home, away) {
   const found = () => { photoCount++; if (state.openId === m.id && state.tab === 'lineups') drawSheet(); };
   // Starters of both sides before either bench, so the pitch fills first.
+  const missing = (list) => list.filter((p) => !headshots[p.id]);
   for (const pick of [(s) => s.rows.flat(), (s) => s.bench]) {
-    if (home) photos.request(pick(home), club(m.home), found);
-    if (away) photos.request(pick(away), club(m.away), found);
+    if (home) photos.request(missing(pick(home)), club(m.home), found);
+    if (away) photos.request(missing(pick(away)), club(m.away), found);
   }
 }
 
@@ -797,6 +801,7 @@ const follow = { has: (id) => followed.has(id), toggle: (id) => {
 } };
 const league = setupLeague({ el, FEED, store, getJson, crest, leagueLogo, favourites, follow, row: (m) => row(m, true), sheetOpen: () => Boolean(state.openId),
   onMatches: () => { if (state.openId) { drawSheet(); syncDetails(); } } });
+fetch('photos.json').then((r) => (r.ok ? r.json() : {})).then((h) => { headshots = h ?? {}; photoCount++; redraw(); }).catch(() => {});
 fetch('kits.json').then((r) => (r.ok ? r.json() : {})).then((k) => { kits = k ?? {}; redraw(); }).catch(() => {});
 darkMode.addEventListener?.('change', redraw);
 
