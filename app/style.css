@@ -186,6 +186,10 @@ dialog::backdrop { background: #0e0f1a; }
 .shirt { position: relative; display: block; }
 .shirt b { display: block; width: 28px; height: 28px; border-radius: 50%; font: 700 13px/28px var(--display); text-align: center;
   font-variant-numeric: tabular-nums; box-shadow: 0 0 0 1.5px var(--ring); }
+/* with a photo: the face in the circle, the number as a small tag in the kit colour below it */
+.shirt.has-photo { width: 36px; height: 36px; }
+.shirt.has-photo img { display: block; width: 36px; height: 36px; border-radius: 50%; object-fit: cover; object-position: top; background: var(--row); box-shadow: 0 0 0 1.5px var(--ring); }
+.shirt.has-photo b { position: absolute; z-index: 1; left: -7px; bottom: -4px; width: auto; min-width: 16px; height: 14px; padding: 0 3px; border-radius: 7px; font-size: 10px; line-height: 14px; box-shadow: 0 0 0 1px var(--ring); }
 .shirt .mark, .shirt .swap { position: absolute; }
 .shirt .goal { top: -5px; left: -8px; }
 .shirt .goal + .goal { left: -2px; } .shirt .goal + .goal + .goal { left: 4px; }
@@ -245,6 +249,8 @@ h3 { font: 700 17px/1.2 var(--display); padding: 0 20px 10px; }
 .league-head { display: flex; align-items: center; gap: 14px; padding: 2px 20px 6px; min-height: 56px; }
 .league-head .league.big { width: 44px; height: 44px; }
 .league-head h1 { font-size: 28px; }
+.league-head > div { flex: 1; min-width: 0; } .league-head .star { flex: none; }
+.pin { margin-left: 8px; font-size: 13px; color: var(--live); }
 .league-head p { margin-top: 2px; font-size: 14px; color: var(--dim); min-height: 18px; }
 #league section { margin-top: 18px; }
 #league section:first-child { margin-top: 6px; }

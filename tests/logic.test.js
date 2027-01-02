@@ -245,3 +245,10 @@ test('a followed team’s competitions are read from its schedule and added afte
   assert.equal(L.logoId('https://example.com/i/leaguelogos/soccer/500/40.png'), null);
   assert.equal(L.logoId(undefined), null);
 });
+
+test('a followed competition is listed before the others, even one with a live match', () => {
+  const live = L.parseMatch(raw({ id: 'l', state: 'in', date: '2026-07-20T15:00Z' }), 'esp.1');
+  const soon = L.parseMatch(raw({ id: 's', state: 'pre', date: '2026-07-20T18:00Z' }), 'fra.1');
+  assert.deepEqual(L.buildSections([live, soon], new Set()).map((s) => s.id), ['esp.1', 'fra.1']);
+  assert.deepEqual(L.buildSections([live, soon], new Set(), new Set(['fra.1'])).map((s) => s.id), ['fra.1', 'esp.1']);
+});

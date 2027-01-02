@@ -517,6 +517,9 @@ test('timeline: wordings not in the fixtures', () => {
   assert.deepEqual(line(one('Red Card', 'Dan Burn (Newcastle United) is shown the red card for violent conduct.')),
     ["90'+3'", 'red', 'home', 'Dan Burn', '', 'violent conduct', '']);
   assert.equal(one('Penalty - Missed', 'Penalty missed. Dan Burn (Newcastle United) right footed shot is close, but misses to the right.').note, 'penalty missed');
+  // Castellón v Albacete, 16 Dec 2026: a penalty against the bar has a type of its own and was being dropped.
+  assert.deepEqual(line(one('Penalty - Hit Woodwork', 'Penalty missed! Still Castellón 3, Albacete 1. Dan Burn (Albacete) hits the bar with a right footed shot.')),
+    ["90'+3'", 'penalty-missed', 'home', 'Dan Burn', '', 'penalty missed', '']);
   assert.equal(one('Goal - Free-kick', 'Goal! Newcastle United 1, Nottingham Forest 0. Dan Burn (Newcastle United) from a free kick.').note, 'free kick');
   assert.equal(one('VAR - Referee decision cancelled', 'VAR Decision: No Goal Newcastle United 1-1 Nottingham Forest.').note, 'VAR: goal disallowed');
   // Team names with digits in them do not confuse the score.

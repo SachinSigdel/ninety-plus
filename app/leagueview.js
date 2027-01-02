@@ -10,7 +10,7 @@ const FULL = 290000; // how often the list of match days is read again; in betwe
 const TABLE_COLUMNS = [['played', 'P', 'Played'], ['won', 'W', 'Won'], ['drawn', 'D', 'Drawn'], ['lost', 'L', 'Lost'], ['goalDiff', 'GD', 'Goal difference'], ['points', 'Pts', 'Points']];
 
 // deps: the pieces of app.js this screen shares with the others.
-export function setupLeague({ el, FEED, store, getJson, row, crest, leagueLogo, favourites, sheetOpen, onMatches }) {
+export function setupLeague({ el, FEED, store, getJson, row, crest, leagueLogo, favourites, follow, sheetOpen, onMatches }) {
   const dlg = document.getElementById('league');
   // league id -> what is known of it. pending: the request running for a part. failed: its last load did not (wholly)
   // succeed. partial: it is shown with something missing. byDate: the matches of each feed day in dates.
@@ -251,7 +251,7 @@ export function setupLeague({ el, FEED, store, getJson, row, crest, leagueLogo, 
     opened = L.LEAGUES.find((l) => l.id === openId) ?? opened ?? { id: openId, name: '' };
     const league = opened;
     const d = entry(openId);
-    const now = JSON.stringify([league, tab, category, d.matches, d.table, d.players, d.failed, d.partial, d.naming, d.season, [...favourites],
+    const now = JSON.stringify([league, tab, category, d.matches, d.table, d.players, d.failed, d.partial, d.naming, d.season, [...favourites], follow.has(openId),
       TABS.map(([p]) => Boolean(d.failed[p] && d.pending[p])), L.dayKey(new Date()),
       d.players?.flatMap((c) => c.rows.map((r) => athletes[r.athleteId]?.name))]);
     if (now === shows) return;
@@ -281,7 +281,9 @@ export function setupLeague({ el, FEED, store, getJson, row, crest, leagueLogo, 
     const season = d.season ? `${d.season}–${String((Number(d.season) + 1) % 100).padStart(2, '0')} season` : '';
     dlg.ariaLabel = league.name || 'Competition';
     dlg.replaceChildren(el('div', { className: 'bar' }, close),
-      el('div', { className: 'league-head' }, leagueLogo(league, 44), el('div', {}, el('h1', { textContent: league.name }), el('p', { textContent: season }))),
+      el('div', { className: 'league-head' }, leagueLogo(league, 44), el('div', {}, el('h1', { textContent: league.name }), el('p', { textContent: season })),
+        el('button', { className: 'star', ariaPressed: String(follow.has(openId)), ariaLabel: `Follow ${league.name}`,
+          textContent: follow.has(openId) ? '★ Following' : '☆ Follow', onclick: () => follow.toggle(openId) })),
       tabs, panel);
     dlg.scrollTop = top;
     const chips = dlg.querySelector('.chips');
