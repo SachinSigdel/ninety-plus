@@ -338,10 +338,10 @@ function strip() {
 
 let listShows; // what the list was last built from: an update that changes nothing leaves the rows alone
 function render() {
-  put('dayname', named(state.day));
-  // Further off than Yesterday or Tomorrow the title is the weekday itself, so the line under it leaves it out.
-  const near = Math.abs(L.dayDiff(state.day, new Date())) <= 1;
-  put('daydate', state.day.toLocaleDateString([], { ...(near ? { weekday: 'long' } : {}), day: 'numeric', month: 'long' }));
+  // The heading: the weekday over the date, written '2nd Jan, 2027'. The date bar says which day is today.
+  put('dayname', state.day.toLocaleDateString([], { weekday: 'long' }));
+  const dd = state.day.getDate(), nth = dd % 10 === 1 && dd !== 11 ? 'st' : dd % 10 === 2 && dd !== 12 ? 'nd' : dd % 10 === 3 && dd !== 13 ? 'rd' : 'th';
+  put('daydate', `${dd}${nth} ${state.day.toLocaleDateString('en', { month: 'short' })}, ${state.day.getFullYear()}`);
   strip();
   notice();
 
