@@ -27,10 +27,14 @@ header, nav, main { max-width: 640px; margin: 0 auto; }
 header { padding: calc(14px + env(safe-area-inset-top)) 16px 2px; }
 /* the app's logo, the day's name, and on the right the date (with a way back to today on other days) */
 .title { display: flex; align-items: center; gap: 10px; min-height: 56px; }
-.logo { flex: none; width: 44px; height: 44px; border-radius: 11px; }
-#dayname { flex: 1; min-width: 0; font-size: 24px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* The logo keeps its shading but has no backdrop; the light page shows it reversed. */
+.logo { flex: none; width: 68px; height: 68px; margin: -4px auto -4px -4px; }
+@media (prefers-color-scheme: light) { .logo { filter: invert(1); } }
+.dayhead { min-width: 0; text-align: right; }
+.dayhead h1 { color: var(--dim); }
+#dayname { font-size: 24px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 h1 { font: 800 34px/1.05 var(--display); letter-spacing: -0.02em; }
-#daydate { flex: none; max-width: 40%; font-size: 14px; line-height: 1.25; color: var(--dim); text-align: right; }
+#daydate { margin-top: 2px; font-size: 14px; line-height: 1.25; color: var(--dim); white-space: nowrap; }
 #today { flex: none; min-height: 44px; padding: 0 14px; border-radius: 22px; background: var(--row); border: 1px solid var(--line); font-size: 15px; font-weight: 600; }
 #today[hidden] { display: none; }
 
