@@ -1,0 +1,751 @@
+{
+ "header": {
+  "id": "401878737",
+  "competitions": [
+   {
+    "status": {
+     "type": {
+      "name": "STATUS_FULL_TIME",
+      "state": "post",
+      "shortDetail": "FT"
+     }
+    },
+    "competitors": [
+     {
+      "id": "362",
+      "homeAway": "home",
+      "score": "2",
+      "team": {
+       "id": "362",
+       "displayName": "Aston Villa",
+       "shortDisplayName": "Aston Villa",
+       "name": "Aston Villa",
+       "location": "Aston Villa"
+      }
+     },
+     {
+      "id": "357",
+      "homeAway": "away",
+      "score": "0",
+      "team": {
+       "id": "357",
+       "displayName": "Leeds United",
+       "shortDisplayName": "Leeds",
+       "name": "Leeds United",
+       "location": "Leeds United"
+      }
+     }
+    ]
+   }
+  ]
+ },
+ "keyEvents": [
+  {
+   "id": "56685188",
+   "type": {
+    "id": "80",
+    "text": "Kickoff",
+    "type": "kickoff"
+   },
+   "text": "First Half begins.",
+   "period": {
+    "number": 1
+   },
+   "clock": {
+    "value": 0.0,
+    "displayValue": ""
+   },
+   "scoringPlay": false,
+   "shootout": false
+  },
+  {
+   "id": "56685964",
+   "type": {
+    "id": "70",
+    "text": "Goal",
+    "type": "goal"
+   },
+   "text": "Goal! Aston Villa 1, Leeds United 0. Nicolas Jackson (Aston Villa) left footed shot from the centre of the box to the bottom left corner. Assisted by Johan Manzambi following a fast break.",
+   "shortText": "Nicolas Jackson Goal",
+   "period": {
+    "number": 1
+   },
+   "clock": {
+    "value": 913.0,
+    "displayValue": "16'"
+   },
+   "scoringPlay": true,
+   "team": {
+    "id": "362",
+    "displayName": "Aston Villa"
+   },
+   "participants": [
+    {
+     "athlete": {
+      "id": "308524",
+      "displayName": "Nicolas Jackson"
+     }
+    },
+    {
+     "athlete": {
+      "id": "386992",
+      "displayName": "Johan Manzambi"
+     }
+    }
+   ],
+   "shootout": false
+  },
+  {
+   "id": "56686278",
+   "type": {
+    "id": "94",
+    "text": "Yellow Card",
+    "type": "yellow-card"
+   },
+   "text": "Melvin Bard (Leeds United) is shown the yellow card for a bad foul.",
+   "shortText": "Melvin Bard Yellow Card",
+   "period": {
+    "number": 1
+   },
+   "clock": {
+    "value": 1337.0,
+    "displayValue": "23'"
+   },
+   "scoringPlay": false,
+   "team": {
+    "id": "357",
+    "displayName": "Leeds United"
+   },
+   "participants": [
+    {
+     "athlete": {
+      "id": "265923",
+      "displayName": "Melvin Bard"
+     }
+    }
+   ],
+   "shootout": false
+  },
+  {
+   "id": "56686516",
+   "type": {
+    "id": "97",
+    "text": "Own Goal",
+    "type": "own-goal"
+   },
+   "text": "Own Goal by Ilia Gruev, Leeds United. Aston Villa 2, Leeds United 0.",
+   "shortText": "Ilia Gruev Own Goal",
+   "period": {
+    "number": 1
+   },
+   "clock": {
+    "value": 1626.0,
+    "displayValue": "28'"
+   },
+   "scoringPlay": true,
+   "team": {
+    "id": "362",
+    "displayName": "Aston Villa"
+   },
+   "participants": [
+    {
+     "athlete": {
+      "id": "30116",
+      "displayName": "Ilia Gruev"
+     }
+    }
+   ],
+   "shootout": false
+  },
+  {
+   "id": "56686695",
+   "type": {
+    "id": "94",
+    "text": "Yellow Card",
+    "type": "yellow-card"
+   },
+   "text": "Matty Cash (Aston Villa) is shown the yellow card for a bad foul.",
+   "shortText": "Matty Cash Yellow Card",
+   "period": {
+    "number": 1
+   },
+   "clock": {
+    "value": 1830.0,
+    "displayValue": "31'"
+   },
+   "scoringPlay": false,
+   "team": {
+    "id": "362",
+    "displayName": "Aston Villa"
+   },
+   "participants": [
+    {
+     "athlete": {
+      "id": "234698",
+      "displayName": "Matty Cash"
+     }
+    }
+   ],
+   "shootout": false
+  },
+  {
+   "id": "56687370",
+   "type": {
+    "id": "81",
+    "text": "Halftime",
+    "type": "halftime"
+   },
+   "text": "First Half ends, Aston Villa 2, Leeds United 0.",
+   "period": {
+    "number": 1
+   },
+   "clock": {
+    "value": 2700.0,
+    "displayValue": "45'+1'"
+   },
+   "scoringPlay": false,
+   "shootout": false
+  },
+  {
+   "id": "56687442",
+   "type": {
+    "id": "82",
+    "text": "Start 2nd Half",
+    "type": "start-2nd-half"
+   },
+   "text": "Second Half begins Aston Villa 2, Leeds United 0.",
+   "period": {
+    "number": 2
+   },
+   "clock": {
+    "value": 2700.0,
+    "displayValue": "45'"
+   },
+   "scoringPlay": false,
+   "shootout": false
+  },
+  {
+   "id": "56688130",
+   "type": {
+    "id": "94",
+    "text": "Yellow Card",
+    "type": "yellow-card"
+   },
+   "text": "Boubacar Kamara (Aston Villa) is shown the yellow card for a bad foul.",
+   "shortText": "Boubacar Kamara Yellow Card",
+   "period": {
+    "number": 2
+   },
+   "clock": {
+    "value": 3536.0,
+    "displayValue": "59'"
+   },
+   "scoringPlay": false,
+   "team": {
+    "id": "362",
+    "displayName": "Aston Villa"
+   },
+   "participants": [
+    {
+     "athlete": {
+      "id": "250936",
+      "displayName": "Boubacar Kamara"
+     }
+    }
+   ],
+   "shootout": false
+  },
+  {
+   "id": "56688230",
+   "type": {
+    "id": "76",
+    "text": "Substitution",
+    "type": "substitution"
+   },
+   "text": "Substitution, Leeds United. Noah Okafor replaces Ilia Gruev.",
+   "shortText": "Noah Okafor Substitution",
+   "period": {
+    "number": 2
+   },
+   "clock": {
+    "value": 3687.0,
+    "displayValue": "62'"
+   },
+   "scoringPlay": false,
+   "team": {
+    "id": "357",
+    "displayName": "Leeds United"
+   },
+   "participants": [
+    {
+     "athlete": {
+      "id": "270641",
+      "displayName": "Noah Okafor"
+     }
+    },
+    {
+     "athlete": {
+      "id": "30116",
+      "displayName": "Ilia Gruev"
+     }
+    }
+   ],
+   "shootout": false
+  },
+  {
+   "id": "56688267",
+   "type": {
+    "id": "76",
+    "text": "Substitution",
+    "type": "substitution"
+   },
+   "text": "Substitution, Leeds United. Daniel James replaces Melvin Bard.",
+   "shortText": "Daniel James Substitution",
+   "period": {
+    "number": 2
+   },
+   "clock": {
+    "value": 3694.0,
+    "displayValue": "62'"
+   },
+   "scoringPlay": false,
+   "team": {
+    "id": "357",
+    "displayName": "Leeds United"
+   },
+   "participants": [
+    {
+     "athlete": {
+      "id": "203072",
+      "displayName": "Daniel James"
+     }
+    },
+    {
+     "athlete": {
+      "id": "265923",
+      "displayName": "Melvin Bard"
+     }
+    }
+   ],
+   "shootout": false
+  },
+  {
+   "id": "56688422",
+   "type": {
+    "id": "76",
+    "text": "Substitution",
+    "type": "substitution"
+   },
+   "text": "Substitution, Aston Villa. Aaron Wan-Bissaka replaces Matty Cash.",
+   "shortText": "Aaron Wan-Bissaka Substitution",
+   "period": {
+    "number": 2
+   },
+   "clock": {
+    "value": 3941.0,
+    "displayValue": "66'"
+   },
+   "scoringPlay": false,
+   "team": {
+    "id": "362",
+    "displayName": "Aston Villa"
+   },
+   "participants": [
+    {
+     "athlete": {
+      "id": "250945",
+      "displayName": "Aaron Wan-Bissaka"
+     }
+    },
+    {
+     "athlete": {
+      "id": "234698",
+      "displayName": "Matty Cash"
+     }
+    }
+   ],
+   "shootout": false
+  },
+  {
+   "id": "56688423",
+   "type": {
+    "id": "76",
+    "text": "Substitution",
+    "type": "substitution"
+   },
+   "text": "Substitution, Aston Villa. Ibrahim Mbaye replaces Emiliano Buendía.",
+   "shortText": "Ibrahim Mbaye Substitution",
+   "period": {
+    "number": 2
+   },
+   "clock": {
+    "value": 3959.0,
+    "displayValue": "66'"
+   },
+   "scoringPlay": false,
+   "team": {
+    "id": "362",
+    "displayName": "Aston Villa"
+   },
+   "participants": [
+    {
+     "athlete": {
+      "id": "388522",
+      "displayName": "Ibrahim Mbaye"
+     }
+    },
+    {
+     "athlete": {
+      "id": "214375",
+      "displayName": "Emiliano Buendía"
+     }
+    }
+   ],
+   "shootout": false
+  },
+  {
+   "id": "56688767",
+   "type": {
+    "id": "76",
+    "text": "Substitution",
+    "type": "substitution"
+   },
+   "text": "Substitution, Leeds United. Lukas Nmecha replaces Harry Wilson.",
+   "shortText": "Lukas Nmecha Substitution",
+   "period": {
+    "number": 2
+   },
+   "clock": {
+    "value": 4429.0,
+    "displayValue": "74'"
+   },
+   "scoringPlay": false,
+   "team": {
+    "id": "357",
+    "displayName": "Leeds United"
+   },
+   "participants": [
+    {
+     "athlete": {
+      "id": "258956",
+      "displayName": "Lukas Nmecha"
+     }
+    },
+    {
+     "athlete": {
+      "id": "194801",
+      "displayName": "Harry Wilson"
+     }
+    }
+   ],
+   "shootout": false
+  },
+  {
+   "id": "56688811",
+   "type": {
+    "id": "94",
+    "text": "Yellow Card",
+    "type": "yellow-card"
+   },
+   "text": "Ross Barkley (Aston Villa) is shown the yellow card for a bad foul.",
+   "shortText": "Ross Barkley Yellow Card",
+   "period": {
+    "number": 2
+   },
+   "clock": {
+    "value": 4458.0,
+    "displayValue": "75'"
+   },
+   "scoringPlay": false,
+   "team": {
+    "id": "362",
+    "displayName": "Aston Villa"
+   },
+   "participants": [
+    {
+     "athlete": {
+      "id": "152469",
+      "displayName": "Ross Barkley"
+     }
+    }
+   ],
+   "shootout": false
+  },
+  {
+   "id": "56688892",
+   "type": {
+    "id": "76",
+    "text": "Substitution",
+    "type": "substitution"
+   },
+   "text": "Substitution, Aston Villa. Brian Madjo replaces Nicolas Jackson.",
+   "shortText": "Brian Madjo Substitution",
+   "period": {
+    "number": 2
+   },
+   "clock": {
+    "value": 4580.0,
+    "displayValue": "77'"
+   },
+   "scoringPlay": false,
+   "team": {
+    "id": "362",
+    "displayName": "Aston Villa"
+   },
+   "participants": [
+    {
+     "athlete": {
+      "id": "401451",
+      "displayName": "Brian Madjo"
+     }
+    },
+    {
+     "athlete": {
+      "id": "308524",
+      "displayName": "Nicolas Jackson"
+     }
+    }
+   ],
+   "shootout": false
+  },
+  {
+   "id": "56688907",
+   "type": {
+    "id": "94",
+    "text": "Yellow Card",
+    "type": "yellow-card"
+   },
+   "text": "Noah Okafor (Leeds United) is shown the yellow card for a bad foul.",
+   "shortText": "Noah Okafor Yellow Card",
+   "period": {
+    "number": 2
+   },
+   "clock": {
+    "value": 4674.0,
+    "displayValue": "78'"
+   },
+   "scoringPlay": false,
+   "team": {
+    "id": "357",
+    "displayName": "Leeds United"
+   },
+   "participants": [
+    {
+     "athlete": {
+      "id": "270641",
+      "displayName": "Noah Okafor"
+     }
+    }
+   ],
+   "shootout": false
+  },
+  {
+   "id": "56689555",
+   "type": {
+    "id": "76",
+    "text": "Substitution",
+    "type": "substitution"
+   },
+   "text": "Substitution, Aston Villa. Matteo Ruggeri replaces Ian Maatsen.",
+   "shortText": "Matteo Ruggeri Substitution",
+   "period": {
+    "number": 2
+   },
+   "clock": {
+    "value": 5400.0,
+    "displayValue": "90'+2'"
+   },
+   "scoringPlay": false,
+   "team": {
+    "id": "362",
+    "displayName": "Aston Villa"
+   },
+   "participants": [
+    {
+     "athlete": {
+      "id": "297229",
+      "displayName": "Matteo Ruggeri"
+     }
+    },
+    {
+     "athlete": {
+      "id": "281125",
+      "displayName": "Ian Maatsen"
+     }
+    }
+   ],
+   "shootout": false
+  },
+  {
+   "id": "56689556",
+   "type": {
+    "id": "76",
+    "text": "Substitution",
+    "type": "substitution"
+   },
+   "text": "Substitution, Aston Villa. George Hemmings replaces John McGinn.",
+   "shortText": "George Hemmings Substitution",
+   "period": {
+    "number": 2
+   },
+   "clock": {
+    "value": 5400.0,
+    "displayValue": "90'+2'"
+   },
+   "scoringPlay": false,
+   "team": {
+    "id": "362",
+    "displayName": "Aston Villa"
+   },
+   "participants": [
+    {
+     "athlete": {
+      "id": "366248",
+      "displayName": "George Hemmings"
+     }
+    },
+    {
+     "athlete": {
+      "id": "162843",
+      "displayName": "John McGinn"
+     }
+    }
+   ],
+   "shootout": false
+  },
+  {
+   "id": "56689569",
+   "type": {
+    "id": "83",
+    "text": "End Regular Time",
+    "type": "end-regular-time"
+   },
+   "text": "Second Half ends, Aston Villa 2, Leeds United 0.",
+   "period": {
+    "number": 2
+   },
+   "clock": {
+    "value": 5400.0,
+    "displayValue": "90'+4'"
+   },
+   "scoringPlay": false,
+   "shootout": false
+  }
+ ],
+ "commentary": [
+  {
+   "sequence": 1,
+   "play": {
+    "id": "56685188"
+   }
+  },
+  {
+   "sequence": 10,
+   "play": {
+    "id": "56685964"
+   }
+  },
+  {
+   "sequence": 17,
+   "play": {
+    "id": "56686278"
+   }
+  },
+  {
+   "sequence": 20,
+   "play": {
+    "id": "56686516"
+   }
+  },
+  {
+   "sequence": 26,
+   "play": {
+    "id": "56686695"
+   }
+  },
+  {
+   "sequence": 38,
+   "play": {
+    "id": "56687370"
+   }
+  },
+  {
+   "sequence": 39,
+   "play": {
+    "id": "56687442"
+   }
+  },
+  {
+   "sequence": 50,
+   "play": {
+    "id": "56688130"
+   }
+  },
+  {
+   "sequence": 53,
+   "play": {
+    "id": "56688230"
+   }
+  },
+  {
+   "sequence": 54,
+   "play": {
+    "id": "56688267"
+   }
+  },
+  {
+   "sequence": 60,
+   "play": {
+    "id": "56688422"
+   }
+  },
+  {
+   "sequence": 61,
+   "play": {
+    "id": "56688423"
+   }
+  },
+  {
+   "sequence": 70,
+   "play": {
+    "id": "56688767"
+   }
+  },
+  {
+   "sequence": 73,
+   "play": {
+    "id": "56688811"
+   }
+  },
+  {
+   "sequence": 75,
+   "play": {
+    "id": "56688892"
+   }
+  },
+  {
+   "sequence": 78,
+   "play": {
+    "id": "56688907"
+   }
+  },
+  {
+   "sequence": 101,
+   "play": {
+    "id": "56689555"
+   }
+  },
+  {
+   "sequence": 102,
+   "play": {
+    "id": "56689556"
+   }
+  },
+  {
+   "sequence": 105,
+   "play": {
+    "id": "56689569"
+   }
+  }
+ ]
+}

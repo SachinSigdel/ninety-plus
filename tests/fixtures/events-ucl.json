@@ -1,0 +1,977 @@
+{
+ "header": {
+  "id": "401915367",
+  "competitions": [
+   {
+    "status": {
+     "type": {
+      "name": "STATUS_FULL_TIME",
+      "state": "post",
+      "shortDetail": "FT"
+     }
+    },
+    "competitors": [
+     {
+      "id": "359",
+      "homeAway": "home",
+      "score": "2",
+      "team": {
+       "id": "359",
+       "displayName": "Arsenal",
+       "shortDisplayName": "Arsenal",
+       "name": "Arsenal",
+       "location": "Arsenal"
+      }
+     },
+     {
+      "id": "86",
+      "homeAway": "away",
+      "score": "4",
+      "team": {
+       "id": "86",
+       "displayName": "Real Madrid",
+       "shortDisplayName": "Real Madrid",
+       "name": "Real Madrid",
+       "location": "Real Madrid"
+      }
+     }
+    ]
+   }
+  ]
+ },
+ "keyEvents": [
+  {
+   "id": "56246629",
+   "type": {
+    "id": "80",
+    "text": "Kickoff",
+    "type": "kickoff"
+   },
+   "period": {
+    "number": 1
+   },
+   "clock": {
+    "value": 0.0,
+    "displayValue": ""
+   },
+   "scoringPlay": false,
+   "shootout": false
+  },
+  {
+   "id": "56246953",
+   "type": {
+    "id": "70",
+    "text": "Goal",
+    "type": "goal"
+   },
+   "text": "Goal! Arsenal 0, Real Madrid 1. Kylian Mbappé (Real Madrid) right footed shot from the left side of the box to the top right corner. Assisted by Yan Diomande.",
+   "shortText": "Kylian Mbappé Goal",
+   "period": {
+    "number": 1
+   },
+   "clock": {
+    "value": 86.0,
+    "displayValue": "2'"
+   },
+   "scoringPlay": true,
+   "team": {
+    "id": "86",
+    "displayName": "Real Madrid"
+   },
+   "participants": [
+    {
+     "athlete": {
+      "id": "231388",
+      "displayName": "Kylian Mbappé"
+     }
+    },
+    {
+     "athlete": {
+      "id": "402479",
+      "displayName": "Yan Diomande"
+     }
+    }
+   ],
+   "shootout": false
+  },
+  {
+   "id": "56247461",
+   "type": {
+    "id": "70",
+    "text": "Goal",
+    "type": "goal"
+   },
+   "text": "Goal! Arsenal 0, Real Madrid 2. Yan Diomande (Real Madrid) right footed shot from the centre of the box to the bottom right corner. Assisted by Eduardo Camavinga.",
+   "shortText": "Yan Diomande Goal",
+   "period": {
+    "number": 1
+   },
+   "clock": {
+    "value": 237.0,
+    "displayValue": "4'"
+   },
+   "scoringPlay": true,
+   "team": {
+    "id": "86",
+    "displayName": "Real Madrid"
+   },
+   "participants": [
+    {
+     "athlete": {
+      "id": "402479",
+      "displayName": "Yan Diomande"
+     }
+    },
+    {
+     "athlete": {
+      "id": "285150",
+      "displayName": "Eduardo Camavinga"
+     }
+    }
+   ],
+   "shootout": false
+  },
+  {
+   "id": "56248980",
+   "type": {
+    "id": "70",
+    "text": "Goal",
+    "type": "goal"
+   },
+   "text": "Goal! Arsenal 1, Real Madrid 2. Martin Ødegaard (Arsenal) left footed shot from the centre of the box to the centre of the goal. Assisted by Myles Lewis-Skelly.",
+   "shortText": "Martin Ødegaard Goal",
+   "period": {
+    "number": 1
+   },
+   "clock": {
+    "value": 778.0,
+    "displayValue": "13'"
+   },
+   "scoringPlay": true,
+   "team": {
+    "id": "359",
+    "displayName": "Arsenal"
+   },
+   "participants": [
+    {
+     "athlete": {
+      "id": "203669",
+      "displayName": "Martin Ødegaard"
+     }
+    },
+    {
+     "athlete": {
+      "id": "352758",
+      "displayName": "Myles Lewis-Skelly"
+     }
+    }
+   ],
+   "shootout": false
+  },
+  {
+   "id": "56250046",
+   "type": {
+    "id": "70",
+    "text": "Goal",
+    "type": "goal"
+   },
+   "text": "Goal! Arsenal 1, Real Madrid 3. Kylian Mbappé (Real Madrid) left footed shot from the centre of the box to the bottom left corner. Assisted by Federico Valverde following a fast break.",
+   "shortText": "Kylian Mbappé Goal",
+   "period": {
+    "number": 1
+   },
+   "clock": {
+    "value": 1112.0,
+    "displayValue": "19'"
+   },
+   "scoringPlay": true,
+   "team": {
+    "id": "86",
+    "displayName": "Real Madrid"
+   },
+   "participants": [
+    {
+     "athlete": {
+      "id": "231388",
+      "displayName": "Kylian Mbappé"
+     }
+    },
+    {
+     "athlete": {
+      "id": "235818",
+      "displayName": "Federico Valverde"
+     }
+    }
+   ],
+   "shootout": false
+  },
+  {
+   "id": "56251118",
+   "type": {
+    "id": "94",
+    "text": "Yellow Card",
+    "type": "yellow-card"
+   },
+   "text": "Myles Lewis-Skelly (Arsenal) is shown the yellow card for a bad foul.",
+   "shortText": "Myles Lewis-Skelly Yellow Card",
+   "period": {
+    "number": 1
+   },
+   "clock": {
+    "value": 1441.0,
+    "displayValue": "25'"
+   },
+   "scoringPlay": false,
+   "team": {
+    "id": "359",
+    "displayName": "Arsenal"
+   },
+   "participants": [
+    {
+     "athlete": {
+      "id": "352758",
+      "displayName": "Myles Lewis-Skelly"
+     }
+    }
+   ],
+   "shootout": false
+  },
+  {
+   "id": "56253190",
+   "type": {
+    "id": "137",
+    "text": "Goal - Header",
+    "type": "goal---header"
+   },
+   "text": "Goal! Arsenal 2, Real Madrid 3. Viktor Gyökeres (Arsenal) header from the right side of the six yard box to the high centre of the goal. Assisted by Declan Rice with a cross following a corner.",
+   "shortText": "Viktor Gyökeres Goal - Header",
+   "period": {
+    "number": 1
+   },
+   "clock": {
+    "value": 2253.0,
+    "displayValue": "38'"
+   },
+   "scoringPlay": true,
+   "team": {
+    "id": "359",
+    "displayName": "Arsenal"
+   },
+   "participants": [
+    {
+     "athlete": {
+      "id": "258906",
+      "displayName": "Viktor Gyökeres"
+     }
+    },
+    {
+     "athlete": {
+      "id": "238262",
+      "displayName": "Declan Rice"
+     }
+    }
+   ],
+   "shootout": false
+  },
+  {
+   "id": "56253528",
+   "type": {
+    "id": "94",
+    "text": "Yellow Card",
+    "type": "yellow-card"
+   },
+   "text": "Aurélien Tchouaméni (Real Madrid) is shown the yellow card for a bad foul.",
+   "shortText": "Aurélien Tchouaméni Yellow Card",
+   "period": {
+    "number": 1
+   },
+   "clock": {
+    "value": 2410.0,
+    "displayValue": "41'"
+   },
+   "scoringPlay": false,
+   "team": {
+    "id": "86",
+    "displayName": "Real Madrid"
+   },
+   "participants": [
+    {
+     "athlete": {
+      "id": "265919",
+      "displayName": "Aurélien Tchouaméni"
+     }
+    }
+   ],
+   "shootout": false
+  },
+  {
+   "id": "56254338",
+   "type": {
+    "id": "173",
+    "text": "Goal - Volley",
+    "type": "goal---volley"
+   },
+   "text": "Goal! Arsenal 2, Real Madrid 4. Jude Bellingham (Real Madrid) left footed shot from very close range to the high centre of the goal. Assisted by Dean Huijsen following a corner.",
+   "shortText": "Jude Bellingham Goal - Volley",
+   "period": {
+    "number": 1
+   },
+   "clock": {
+    "value": 2700.0,
+    "displayValue": "45'+3'"
+   },
+   "scoringPlay": true,
+   "team": {
+    "id": "86",
+    "displayName": "Real Madrid"
+   },
+   "participants": [
+    {
+     "athlete": {
+      "id": "291281",
+      "displayName": "Jude Bellingham"
+     }
+    },
+    {
+     "athlete": {
+      "id": "356000",
+      "displayName": "Dean Huijsen"
+     }
+    }
+   ],
+   "shootout": false
+  },
+  {
+   "id": "56254539",
+   "type": {
+    "id": "81",
+    "text": "Halftime",
+    "type": "halftime"
+   },
+   "text": "First Half ends, Arsenal 2, Real Madrid 4.",
+   "period": {
+    "number": 1
+   },
+   "clock": {
+    "value": 2700.0,
+    "displayValue": "45'+4'"
+   },
+   "scoringPlay": false,
+   "shootout": false
+  },
+  {
+   "id": "56255244",
+   "type": {
+    "id": "76",
+    "text": "Substitution",
+    "type": "substitution"
+   },
+   "text": "Substitution, Arsenal. Bruno Guimarães replaces Myles Lewis-Skelly.",
+   "shortText": "Bruno Guimarães Substitution",
+   "period": {
+    "number": 2
+   },
+   "clock": {
+    "value": 2700.0,
+    "displayValue": "45'"
+   },
+   "scoringPlay": false,
+   "team": {
+    "id": "359",
+    "displayName": "Arsenal"
+   },
+   "participants": [
+    {
+     "athlete": {
+      "id": "218522",
+      "displayName": "Bruno Guimarães"
+     }
+    },
+    {
+     "athlete": {
+      "id": "352758",
+      "displayName": "Myles Lewis-Skelly"
+     }
+    }
+   ],
+   "shootout": false
+  },
+  {
+   "id": "56255364",
+   "type": {
+    "id": "76",
+    "text": "Substitution",
+    "type": "substitution"
+   },
+   "text": "Substitution, Arsenal. William Saliba replaces Ezri Konsa.",
+   "shortText": "William Saliba Substitution",
+   "period": {
+    "number": 2
+   },
+   "clock": {
+    "value": 2700.0,
+    "displayValue": "45'"
+   },
+   "scoringPlay": false,
+   "team": {
+    "id": "359",
+    "displayName": "Arsenal"
+   },
+   "participants": [
+    {
+     "athlete": {
+      "id": "277385",
+      "displayName": "William Saliba"
+     }
+    },
+    {
+     "athlete": {
+      "id": "231859",
+      "displayName": "Ezri Konsa"
+     }
+    }
+   ],
+   "shootout": false
+  },
+  {
+   "id": "56255427",
+   "type": {
+    "id": "82",
+    "text": "Start 2nd Half",
+    "type": "start-2nd-half"
+   },
+   "text": "Second Half begins Arsenal 2, Real Madrid 4.",
+   "period": {
+    "number": 2
+   },
+   "clock": {
+    "value": 2700.0,
+    "displayValue": "45'"
+   },
+   "scoringPlay": false,
+   "shootout": false
+  },
+  {
+   "id": "56257962",
+   "type": {
+    "id": "94",
+    "text": "Yellow Card",
+    "type": "yellow-card"
+   },
+   "text": "Bruno Guimarães (Arsenal) is shown the yellow card for a bad foul.",
+   "shortText": "Bruno Guimarães Yellow Card",
+   "period": {
+    "number": 2
+   },
+   "clock": {
+    "value": 3547.0,
+    "displayValue": "60'"
+   },
+   "scoringPlay": false,
+   "team": {
+    "id": "359",
+    "displayName": "Arsenal"
+   },
+   "participants": [
+    {
+     "athlete": {
+      "id": "218522",
+      "displayName": "Bruno Guimarães"
+     }
+    }
+   ],
+   "shootout": false
+  },
+  {
+   "id": "56258516",
+   "type": {
+    "id": "94",
+    "text": "Yellow Card",
+    "type": "yellow-card"
+   },
+   "text": "Martin Ødegaard (Arsenal) is shown the yellow card for a bad foul.",
+   "shortText": "Martin Ødegaard Yellow Card",
+   "period": {
+    "number": 2
+   },
+   "clock": {
+    "value": 3825.0,
+    "displayValue": "64'"
+   },
+   "scoringPlay": false,
+   "team": {
+    "id": "359",
+    "displayName": "Arsenal"
+   },
+   "participants": [
+    {
+     "athlete": {
+      "id": "203669",
+      "displayName": "Martin Ødegaard"
+     }
+    }
+   ],
+   "shootout": false
+  },
+  {
+   "id": "56258734",
+   "type": {
+    "id": "76",
+    "text": "Substitution",
+    "type": "substitution"
+   },
+   "text": "Substitution, Arsenal. Riccardo Calafiori replaces Piero Hincapié.",
+   "shortText": "Riccardo Calafiori Substitution",
+   "period": {
+    "number": 2
+   },
+   "clock": {
+    "value": 3920.0,
+    "displayValue": "66'"
+   },
+   "scoringPlay": false,
+   "team": {
+    "id": "359",
+    "displayName": "Arsenal"
+   },
+   "participants": [
+    {
+     "athlete": {
+      "id": "298329",
+      "displayName": "Riccardo Calafiori"
+     }
+    },
+    {
+     "athlete": {
+      "id": "292062",
+      "displayName": "Piero Hincapié"
+     }
+    }
+   ],
+   "shootout": false
+  },
+  {
+   "id": "56258735",
+   "type": {
+    "id": "76",
+    "text": "Substitution",
+    "type": "substitution"
+   },
+   "text": "Substitution, Arsenal. Mikel Merino replaces Martin Ødegaard.",
+   "shortText": "Mikel Merino Substitution",
+   "period": {
+    "number": 2
+   },
+   "clock": {
+    "value": 3929.0,
+    "displayValue": "66'"
+   },
+   "scoringPlay": false,
+   "team": {
+    "id": "359",
+    "displayName": "Arsenal"
+   },
+   "participants": [
+    {
+     "athlete": {
+      "id": "209581",
+      "displayName": "Mikel Merino"
+     }
+    },
+    {
+     "athlete": {
+      "id": "203669",
+      "displayName": "Martin Ødegaard"
+     }
+    }
+   ],
+   "shootout": false
+  },
+  {
+   "id": "56260355",
+   "type": {
+    "id": "76",
+    "text": "Substitution",
+    "type": "substitution"
+   },
+   "text": "Substitution, Arsenal. Max Dowman replaces Noni Madueke.",
+   "shortText": "Max Dowman Substitution",
+   "period": {
+    "number": 2
+   },
+   "clock": {
+    "value": 4492.0,
+    "displayValue": "75'"
+   },
+   "scoringPlay": false,
+   "team": {
+    "id": "359",
+    "displayName": "Arsenal"
+   },
+   "participants": [
+    {
+     "athlete": {
+      "id": "397263",
+      "displayName": "Max Dowman"
+     }
+    },
+    {
+     "athlete": {
+      "id": "293236",
+      "displayName": "Noni Madueke"
+     }
+    }
+   ],
+   "shootout": false
+  },
+  {
+   "id": "56260573",
+   "type": {
+    "id": "129",
+    "text": "Start Delay",
+    "type": "start-delay"
+   },
+   "text": "Delay in match because of an injury Marc Cucurella (Real Madrid).",
+   "period": {
+    "number": 2
+   },
+   "clock": {
+    "value": 4615.0,
+    "displayValue": "77'"
+   },
+   "scoringPlay": false,
+   "team": {
+    "id": "86",
+    "displayName": "Real Madrid"
+   },
+   "shootout": false
+  },
+  {
+   "id": "56260574",
+   "type": {
+    "id": "129",
+    "text": "Start Delay",
+    "type": "start-delay"
+   },
+   "period": {
+    "number": 2
+   },
+   "clock": {
+    "value": 4615.0,
+    "displayValue": "77'"
+   },
+   "scoringPlay": false,
+   "team": {
+    "id": "359",
+    "displayName": "Arsenal"
+   },
+   "shootout": false
+  },
+  {
+   "id": "56260771",
+   "type": {
+    "id": "130",
+    "text": "End Delay",
+    "type": "end-delay"
+   },
+   "text": "Delay over. They are ready to continue.",
+   "period": {
+    "number": 2
+   },
+   "clock": {
+    "value": 4690.0,
+    "displayValue": "79'"
+   },
+   "scoringPlay": false,
+   "team": {
+    "id": "86",
+    "displayName": "Real Madrid"
+   },
+   "shootout": false
+  },
+  {
+   "id": "56260724",
+   "type": {
+    "id": "130",
+    "text": "End Delay",
+    "type": "end-delay"
+   },
+   "period": {
+    "number": 2
+   },
+   "clock": {
+    "value": 4690.0,
+    "displayValue": "79'"
+   },
+   "scoringPlay": false,
+   "team": {
+    "id": "359",
+    "displayName": "Arsenal"
+   },
+   "shootout": false
+  },
+  {
+   "id": "56261748",
+   "type": {
+    "id": "76",
+    "text": "Substitution",
+    "type": "substitution"
+   },
+   "text": "Substitution, Real Madrid. Denzel Dumfries replaces Federico Valverde.",
+   "shortText": "Denzel Dumfries Substitution",
+   "period": {
+    "number": 2
+   },
+   "clock": {
+    "value": 5118.0,
+    "displayValue": "86'"
+   },
+   "scoringPlay": false,
+   "team": {
+    "id": "86",
+    "displayName": "Real Madrid"
+   },
+   "participants": [
+    {
+     "athlete": {
+      "id": "213248",
+      "displayName": "Denzel Dumfries"
+     }
+    },
+    {
+     "athlete": {
+      "id": "235818",
+      "displayName": "Federico Valverde"
+     }
+    }
+   ],
+   "shootout": false
+  },
+  {
+   "id": "56262248",
+   "type": {
+    "id": "76",
+    "text": "Substitution",
+    "type": "substitution"
+   },
+   "text": "Substitution, Real Madrid. Trent Alexander-Arnold replaces Arda Güler.",
+   "shortText": "Trent Alexander-Arnold Substitut",
+   "period": {
+    "number": 2
+   },
+   "clock": {
+    "value": 5341.0,
+    "displayValue": "90'"
+   },
+   "scoringPlay": false,
+   "team": {
+    "id": "86",
+    "displayName": "Real Madrid"
+   },
+   "participants": [
+    {
+     "athlete": {
+      "id": "223532",
+      "displayName": "Trent Alexander-Arnold"
+     }
+    },
+    {
+     "athlete": {
+      "id": "310452",
+      "displayName": "Arda Güler"
+     }
+    }
+   ],
+   "shootout": false
+  },
+  {
+   "id": "56262453",
+   "type": {
+    "id": "94",
+    "text": "Yellow Card",
+    "type": "yellow-card"
+   },
+   "text": "Denzel Dumfries (Real Madrid) is shown the yellow card.",
+   "shortText": "Ibrahima Konaté Yellow Card",
+   "period": {
+    "number": 2
+   },
+   "clock": {
+    "value": 5400.0,
+    "displayValue": "90'+1'"
+   },
+   "scoringPlay": false,
+   "team": {
+    "id": "86",
+    "displayName": "Real Madrid"
+   },
+   "participants": [
+    {
+     "athlete": {
+      "id": "251634",
+      "displayName": "Ibrahima Konaté"
+     }
+    }
+   ],
+   "shootout": false
+  },
+  {
+   "id": "56262543",
+   "type": {
+    "id": "83",
+    "text": "End Regular Time",
+    "type": "end-regular-time"
+   },
+   "text": "Second Half ends, Arsenal 2, Real Madrid 4.",
+   "period": {
+    "number": 2
+   },
+   "clock": {
+    "value": 5400.0,
+    "displayValue": "90'+4'"
+   },
+   "scoringPlay": false,
+   "shootout": false
+  }
+ ],
+ "commentary": [
+  {
+   "sequence": 2,
+   "play": {
+    "id": "56246953"
+   }
+  },
+  {
+   "sequence": 3,
+   "play": {
+    "id": "56247461"
+   }
+  },
+  {
+   "sequence": 10,
+   "play": {
+    "id": "56248980"
+   }
+  },
+  {
+   "sequence": 16,
+   "play": {
+    "id": "56250046"
+   }
+  },
+  {
+   "sequence": 21,
+   "play": {
+    "id": "56251118"
+   }
+  },
+  {
+   "sequence": 32,
+   "play": {
+    "id": "56253190"
+   }
+  },
+  {
+   "sequence": 35,
+   "play": {
+    "id": "56253528"
+   }
+  },
+  {
+   "sequence": 45,
+   "play": {
+    "id": "56254338"
+   }
+  },
+  {
+   "sequence": 46,
+   "play": {
+    "id": "56254539"
+   }
+  },
+  {
+   "sequence": 47,
+   "play": {
+    "id": "56255427"
+   }
+  },
+  {
+   "sequence": 48,
+   "play": {
+    "id": "56255244"
+   }
+  },
+  {
+   "sequence": 49,
+   "play": {
+    "id": "56255364"
+   }
+  },
+  {
+   "sequence": 61,
+   "play": {
+    "id": "56257962"
+   }
+  },
+  {
+   "sequence": 70,
+   "play": {
+    "id": "56258516"
+   }
+  },
+  {
+   "sequence": 73,
+   "play": {
+    "id": "56258734"
+   }
+  },
+  {
+   "sequence": 74,
+   "play": {
+    "id": "56258735"
+   }
+  },
+  {
+   "sequence": 80,
+   "play": {
+    "id": "56260355"
+   }
+  },
+  {
+   "sequence": 82,
+   "play": {
+    "id": "56260573"
+   }
+  },
+  {
+   "sequence": 83,
+   "play": {
+    "id": "56260771"
+   }
+  },
+  {
+   "sequence": 87,
+   "play": {
+    "id": "56261748"
+   }
+  },
+  {
+   "sequence": 90,
+   "play": {
+    "id": "56262248"
+   }
+  },
+  {
+   "sequence": 93,
+   "play": {
+    "id": "56262453"
+   }
+  },
+  {
+   "sequence": 99,
+   "play": {
+    "id": "56262543"
+   }
+  }
+ ]
+}

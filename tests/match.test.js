@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { parseSummary } from '../app/match.js';
+import { parseSummary, parseEvents } from '../app/match.js';
 
 const load = (name) => JSON.parse(readFileSync(new URL(`./fixtures/${name}.json`, import.meta.url), 'utf8'));
 const finished = () => load('summary-finished'); // Coventry City (388) 1-3 Chelsea (363)
@@ -323,4 +323,224 @@ test("starters the feed still labels 'SUB' before kick-off are laid out, not pil
   for (const p of bare.rosters[0].roster) delete p.athlete.position;
   const rows = parseSummary(bare, '3611', '17544').lineups.home.rows;
   assert.deepEqual([rows[0][0].short, rows.flat().length], ['Roef', 11]);
+});
+
+// ---- parseEvents: the timeline ----
+// Real summaries cut down to header teams, keyEvents, the shootout list, and from the commentary only the
+// VAR and shootout plays in full (every other commentary play that is also a keyEvent keeps just its id,
+// which is what places the VAR calls).
+const FIELDS = ['id', 'minute', 'kind', 'side', 'player', 'playerId', 'other', 'otherId', 'note', 'score'];
+const line = (e) => [e.minute, e.kind, e.side, e.player, e.other, e.note, e.score];
+const kinds = (events, ...wanted) => events.filter((e) => wanted.includes(e.kind));
+
+test('timeline: goals carry the assister and the score, in feed order', () => {
+  const events = parseEvents(load('events-league'), '360', '366'); // Manchester United 2-0 Sunderland
+  assert.ok(events.every((e) => Object.keys(e).join() === FIELDS.join()));
+  assert.ok(events.every((e) => FIELDS.every((f) => f === 'side' ? [null, 'home', 'away'].includes(e[f]) : typeof e[f] === 'string')));
+  assert.equal(events.length, 20); // 30 in the feed, less the 10 delay markers
+  assert.deepEqual(kinds(events, 'goal').map(line), [
+    ["2'", 'goal', 'home', 'Marcus Rashford', 'Bryan Mbeumo', '', '1-0'],
+    ["67'", 'goal', 'home', 'Bruno Fernandes', 'Marcus Rashford', '', '2-0']]);
+  const first = kinds(events, 'goal')[0];
+  assert.deepEqual([first.id, first.playerId, first.otherId], ['56763154', '230945', '271170']);
+  assert.deepEqual(kinds(events, 'yellow').map((e) => [e.minute, e.side, e.player]).slice(0, 3),
+    [["26'", 'home', 'Bryan Mbeumo'], ["32'", 'away', 'Jocelin Ta Bi'], ["34'", 'home', 'Luke Shaw']]);
+  assert.equal(kinds(events, 'yellow').length, 7);
+});
+
+test('timeline: a saved penalty names the keeper, a substitution is on then off', () => {
+  const events = parseEvents(load('events-league'), '360', '366');
+  assert.deepEqual(kinds(events, 'penalty-missed').map(line),
+    [["25'", 'penalty-missed', 'home', 'Bruno Fernandes', 'Robin Roefs', 'penalty saved', '']]);
+  const subs = kinds(events, 'sub');
+  assert.equal(subs.length, 6);
+  assert.deepEqual(line(subs[0]), ["66'", 'sub', 'home', 'Amad Diallo', 'Bryan Mbeumo', '', '']);
+  assert.deepEqual([subs[0].playerId, subs[0].otherId], ['291630', '271170']);
+  assert.deepEqual(line(subs[1]), ["71'", 'sub', 'away', 'Enzo Le Fée', 'Wilson Isidor', '', '']);
+});
+
+test('timeline: period markers read as words and have no side', () => {
+  const periods = kinds(parseEvents(load('events-league'), '360', '366'), 'period');
+  assert.deepEqual(periods.map((e) => [e.minute, e.note, e.score, e.side, e.player]), [
+    ['', 'Kick-off', '', null, ''], ["45'+4'", 'Half-time', '', null, ''],
+    ["45'", 'Second half', '1-0', null, ''], ["90'+4'", 'Full time', '2-0', null, '']]);
+});
+
+test('timeline: stoppage markers are dropped, everything else is kept in order', () => {
+  const json = load('events-league');
+  const events = parseEvents(json, '360', '366');
+  const kept = json.keyEvents.filter((e) => !/Delay/.test(e.type.text)).map((e) => e.id);
+  assert.deepEqual(events.map((e) => e.id), kept);
+  assert.equal(json.keyEvents.length - kept.length, 10);
+});
+
+test('timeline: penalty goal, second yellow, and the VAR call from the commentary', () => {
+  const events = parseEvents(load('events-penalty-second-yellow'), '388', '337'); // Coventry 1-3 Brentford
+  const at = events.findIndex((e) => e.kind === 'var');
+  assert.deepEqual(events.slice(at - 1, at + 2).map(line), [
+    ["27'", 'goal', 'home', 'Jack Rudoni', 'Milan van Ewijk', '', '1-1'],
+    ["43'", 'var', 'away', 'Kevin Schade', '', 'VAR: penalty', ''],
+    ["45'", 'penalty-goal', 'away', 'Igor Thiago', '', 'penalty', '1-2']]);
+  assert.deepEqual(kinds(events, 'second-yellow', 'red').map(line),
+    [["66'", 'second-yellow', 'home', 'Frank Onyeka', '', 'second yellow', '']]);
+  // His first booking is an ordinary yellow.
+  assert.deepEqual(kinds(events, 'yellow').filter((e) => e.player === 'Frank Onyeka').map((e) => e.minute), ["10'"]);
+  // The participants are trusted over the sentence, which spells the name differently ('Sangaré').
+  assert.ok(kinds(events, 'sub').some((e) => e.player === 'Mamadou Sangare' && e.other === 'Yehor Yarmoliuk'));
+  // A goal with nobody to thank has no assister.
+  assert.deepEqual(line(kinds(events, 'goal').at(-1)), ["87'", 'goal', 'away', 'Fábio Carvalho', '', '', '1-3']);
+});
+
+test('timeline: straight red after a VAR upgrade, a goal confirmed by VAR, injury substitutions', () => {
+  const events = parseEvents(load('events-red-var'), '362', '364'); // Aston Villa 2-5 Liverpool
+  const at = events.findIndex((e) => e.kind === 'var');
+  assert.deepEqual(events.slice(at, at + 2).map(line), [
+    ["38'", 'var', 'home', 'Tyrone Mings', '', 'VAR: card upgraded', ''],
+    ["40'", 'red', 'home', 'Tyrone Mings', '', '', '']]);
+  assert.equal(events[at].playerId, '181312'); // the commentary has no ids; found through the red card
+  assert.deepEqual(events.filter((e) => /VAR confirmed/.test(e.note)).map(line),
+    [["62'", 'goal', 'away', 'Alexis Mac Allister', 'Dominik Szoboszlai', 'VAR confirmed', '2-2']]);
+  assert.deepEqual(kinds(events, 'sub').filter((e) => e.note === 'injury').map((e) => [e.player, e.other]),
+    [['Federico Chiesa', 'Bradley Barcola'], ['Giovanni Leoni', 'Ronald Araujo']]);
+  assert.equal(kinds(events, 'var').length, 1);
+});
+
+test('timeline: an own goal belongs to the side whose score went up', () => {
+  // Gruev of Leeds (away) puts through his own net: Aston Villa (home) go 2-0 up.
+  const villa = kinds(parseEvents(load('events-own-goal-home'), '362', '357'), 'own-goal');
+  assert.deepEqual(villa.map(line), [["28'", 'own-goal', 'home', 'Ilia Gruev', '', 'own goal', '2-0']]);
+  // Rodgers of Grimsby (home) does the same: Oldham (away) lead 0-1.
+  const oldham = kinds(parseEvents(load('events-own-goal-away'), '386', '332'), 'own-goal');
+  assert.deepEqual(oldham.map(line), [["30'", 'own-goal', 'away', 'Harvey Rodgers', '', 'own goal', '0-1']]);
+});
+
+test('timeline: the own goal side follows the score even if the feed filed it under the other team', () => {
+  const json = load('events-own-goal-home');
+  json.keyEvents.find((e) => e.type.text === 'Own Goal').team = { id: '357', displayName: 'Leeds United' };
+  assert.equal(kinds(parseEvents(json, '362', '357'), 'own-goal')[0].side, 'home');
+  // With no sentence to read the score from, the feed's team is all there is.
+  const bare = load('events-own-goal-home');
+  delete bare.keyEvents.find((e) => e.type.text === 'Own Goal').text;
+  const [og] = kinds(parseEvents(bare, '362', '357'), 'own-goal');
+  assert.deepEqual([og.side, og.score, og.player], ['home', '', 'Ilia Gruev']);
+});
+
+test('timeline: a small cup tie has no period markers, and an assist named only in the sentence', () => {
+  const events = parseEvents(load('events-own-goal-away'), '386', '332'); // Grimsby 3-2 Oldham
+  assert.equal(kinds(events, 'period').length, 0);
+  assert.equal(events.length, 15);
+  const goal = events.find((e) => e.player === 'Calum Kavanagh');
+  assert.deepEqual([...line(goal), goal.otherId], ["67'", 'goal', 'away', 'Calum Kavanagh', 'Ryan Woods', '', '1-2', '']);
+  assert.deepEqual(events.at(-1).score, '3-2');
+});
+
+test('timeline: header and volley are noted', () => {
+  const goals = kinds(parseEvents(load('events-ucl'), '359', '86'), 'goal'); // Arsenal 2-4 Real Madrid
+  assert.deepEqual(goals.map((e) => [e.player, e.other, e.note, e.score]), [
+    ['Kylian Mbappé', 'Yan Diomande', '', '0-1'], ['Yan Diomande', 'Eduardo Camavinga', '', '0-2'],
+    ['Martin Ødegaard', 'Myles Lewis-Skelly', '', '1-2'], ['Kylian Mbappé', 'Federico Valverde', '', '1-3'],
+    ['Viktor Gyökeres', 'Declan Rice', 'header', '2-3'], ['Jude Bellingham', 'Dean Huijsen', 'volley', '2-4']]);
+});
+
+test('timeline: extra time and a shootout', () => {
+  const events = parseEvents(load('events-extra-time-shootout'), '642', '319'); // Barrow 3-3 Kidderminster, 5-3 on penalties
+  assert.deepEqual(kinds(events, 'period').map((e) => [e.minute, e.note, e.score]), [
+    ['', 'Kick-off', ''], ["45'+2'", 'Half-time', '1-0'], ["45'", 'Second half', ''],
+    ["90'+8'", 'End of 90 minutes', '2-2'], ["90'", 'Extra time', ''],
+    ["105'+3'", 'Extra time half-time', '2-3'], ["105'", 'Extra time second half', ''],
+    ["120'+1'", 'End of extra time', '3-3'], ["120'", 'Penalty shootout', '3-3'], ["120'", 'End of match', '']]);
+  assert.deepEqual(kinds(events, 'penalty-goal').map(line),
+    [["94'", 'penalty-goal', 'away', 'Callum Stewart', '', 'penalty', '2-3']]);
+  const kicks = kinds(events, 'shootout-goal', 'shootout-missed');
+  assert.deepEqual(kicks.map((e) => [e.kind, e.side, e.player, e.note, e.score]), [
+    ['shootout-goal', 'home', 'Keaton Ward', '', '1-0'], ['shootout-missed', 'away', 'Callum Stewart', 'saved', '1-0'],
+    ['shootout-goal', 'home', 'Kelsey Mooney', '', '2-0'], ['shootout-goal', 'away', 'Cian Harries', '', '2-1'],
+    ['shootout-goal', 'home', 'Rekeem Harper', '', '3-1'], ['shootout-goal', 'away', 'Sam Austin', '', '3-2'],
+    ['shootout-goal', 'home', 'Thierry Latty-Fairweather', '', '4-2'], ['shootout-goal', 'away', 'Layton Love', '', '4-3'],
+    ['shootout-goal', 'home', 'Innes Cameron', '', '5-3']]);
+  assert.deepEqual([kicks[1].other, kicks[1].playerId, kicks[0].minute, kicks[0].id], ['Ben Winterbottom', '122082', '', '56125569']);
+  // The kicks sit between the shootout marker and the end of the match.
+  const notes = events.map((e) => e.note || e.kind);
+  assert.deepEqual([notes.indexOf('Penalty shootout') + 1, notes.indexOf('End of match') - 1],
+    [events.indexOf(kicks[0]), events.indexOf(kicks.at(-1))]);
+  // The shootout never moves the match score: the last goal of the match is still 3-3.
+  assert.equal(kinds(events, 'goal', 'penalty-goal', 'own-goal').at(-1).score, '3-3');
+});
+
+test('timeline: a shootout straight after 90 minutes, with misses; order survives without commentary', () => {
+  const json = load('events-shootout-miss'); // Manchester United 1-1 Leeds United, 5-4 on penalties
+  const events = parseEvents(json, '360', '357');
+  assert.ok(events.some((e) => e.note === 'End of 90 minutes') && !events.some((e) => e.note === 'Full time'));
+  const kicks = kinds(events, 'shootout-goal', 'shootout-missed');
+  assert.equal(kicks.length, 12);
+  assert.deepEqual(kicks.map((e) => e.side), Array.from({ length: 12 }, (_, i) => (i % 2 ? 'home' : 'away')));
+  assert.deepEqual(kinds(events, 'shootout-missed').map((e) => [e.side, e.player, e.other, e.note, e.score]), [
+    ['away', 'Harry Wilson', 'Dermot Mee', 'saved', '1-1'], ['home', 'Bruno Fernandes', '', 'missed', '3-3'],
+    ['away', 'James Justin', '', 'missed', '4-4']]);
+  assert.equal(kicks.at(-1).score, '5-4');
+  assert.equal(events.at(-1).note, 'End of match');
+  delete json.commentary;
+  const bare = kinds(parseEvents(json, '360', '357'), 'shootout-goal', 'shootout-missed');
+  assert.deepEqual(bare.map((e) => [e.player, e.score]), kicks.map((e) => [e.player, e.score]));
+  assert.deepEqual(kinds(bare, 'shootout-missed').map((e) => e.note), ['', '', '']);
+});
+
+test('timeline: sides fall back to the header when the ids are missing or wrong', () => {
+  const json = load('events-league');
+  const want = parseEvents(json, '360', '366');
+  assert.deepEqual(parseEvents(json), want);
+  assert.deepEqual(parseEvents(json, 'x', 'y'), want);
+  assert.deepEqual(parseEvents(json, 360, 366), want);
+  delete json.header;
+  assert.deepEqual(parseEvents(json, '360', '366'), want);
+  assert.ok(parseEvents(json).every((e) => e.side === null));
+});
+
+test('timeline: without anything shared with the commentary a VAR call is placed by the clock', () => {
+  const json = load('events-penalty-second-yellow');
+  json.commentary = json.commentary.filter((c) => c.text);
+  const events = parseEvents(json, '388', '337');
+  const at = events.findIndex((e) => e.kind === 'var');
+  assert.deepEqual(events.slice(at - 1, at + 2).map((e) => e.minute), ["27'", "43'", "45'"]);
+  // And one the feed puts in keyEvents itself is not doubled.
+  const twice = load('events-penalty-second-yellow');
+  const call = twice.commentary.find((c) => c.text).play;
+  twice.keyEvents.splice(twice.keyEvents.findIndex((e) => e.type.text === 'Penalty - Scored'), 0, { ...call, team: { id: '337' } });
+  assert.equal(kinds(parseEvents(twice, '388', '337'), 'var').length, 1);
+});
+
+test('timeline: wordings not in the fixtures', () => {
+  const play = (type, text, extra = {}) => ({ id: '1', type: { text: type }, text, clock: { displayValue: "90'+3'" },
+    team: { id: '1' }, participants: [{ athlete: { id: '7', displayName: 'Dan Burn' } }], ...extra });
+  const one = (...a) => parseEvents({ keyEvents: [play(...a)] }, '1', '2')[0];
+  // Newcastle v Nottingham Forest, 30 Dec 2026, as the feed worded it.
+  assert.deepEqual(line(one('Red Card', 'Dan Burn (Newcastle United) is shown the red card for violent conduct.')),
+    ["90'+3'", 'red', 'home', 'Dan Burn', '', 'violent conduct', '']);
+  assert.equal(one('Penalty - Missed', 'Penalty missed. Dan Burn (Newcastle United) right footed shot is close, but misses to the right.').note, 'penalty missed');
+  assert.equal(one('Goal - Free-kick', 'Goal! Newcastle United 1, Nottingham Forest 0. Dan Burn (Newcastle United) from a free kick.').note, 'free kick');
+  assert.equal(one('VAR - Referee decision cancelled', 'VAR Decision: No Goal Newcastle United 1-1 Nottingham Forest.').note, 'VAR: goal disallowed');
+  // Team names with digits in them do not confuse the score.
+  assert.equal(one('Goal', 'Goal! 1. FC Köln 2, Schalke 04 1. Dan Burn (1. FC Köln) header.').score, '2-1');
+  // An unknown type is dropped unless it scored.
+  assert.equal(one('Drinks Break', ''), undefined);
+  assert.equal(one('Something New', '', { scoringPlay: true }).kind, 'goal');
+  // A goal with a sentence that names no assist does not take the second participant as one.
+  const two = [{ athlete: { id: '7', displayName: 'Dan Burn' } }, { athlete: { id: '8', displayName: 'Nick Pope' } }];
+  assert.equal(one('Goal', 'Goal! A 1, B 0. Dan Burn (A) header.', { participants: two }).other, '');
+  assert.equal(one('Goal', undefined, { participants: two }).other, 'Nick Pope');
+});
+
+test('timeline: before kick-off, and garbage, give an empty list', () => {
+  const pre = load('events-prematch'); // Manchester United v Newcastle United, not started: no keyEvents key
+  assert.equal(pre.header.competitions[0].status.type.state, 'pre');
+  assert.equal('keyEvents' in pre, false);
+  assert.deepEqual(parseEvents(pre, '360', '361'), []);
+  for (const bad of [null, undefined, 3, 'x', [], {}, { keyEvents: null }, { keyEvents: {} }, { keyEvents: [] },
+    { keyEvents: [null, 3, 'x', []] }]) assert.deepEqual(parseEvents(bad, '1', '2'), []);
+  const odd = { keyEvents: [{}, { type: null }, { type: { text: 'Goal' }, participants: 'x', clock: 5, team: 7, text: 9 },
+    { type: { text: 'Substitution' }, participants: [null, {}] }], commentary: [null, { play: 3 }, { play: { type: { text: 'VAR' } } }],
+    shootout: [null, { shots: [null, {}] }, { id: '1', shots: 'x' }], rosters: [null, { roster: [null, {}] }], header: { competitions: [{ competitors: [null, 3] }] } };
+  const out = parseEvents(odd, '1', '2');
+  assert.deepEqual(out.map((e) => e.kind), ['goal', 'sub', 'var', 'shootout-missed']);
+  assert.ok(out.every((e) => FIELDS.every((f) => f === 'side' ? e[f] === null : typeof e[f] === 'string')));
 });

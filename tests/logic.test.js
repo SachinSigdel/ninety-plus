@@ -150,7 +150,10 @@ test('featured match: live first, a followed team before others, else followed n
   const done = at('done', { state: 'post' });
   const favs = new Set(['99']);
   assert.equal(L.pickHero([done, liveA, liveFav, soonFav], favs).id, 'liveFav');
-  assert.equal(L.pickHero([done, liveA, soonFav], favs).id, 'liveA');
+  // A followed team's match stays on top even while another match is live.
+  assert.equal(L.pickHero([done, liveA, soonFav], favs).id, 'soonFav');
+  assert.equal(L.pickHero([done, liveA, doneFav], favs).id, 'doneFav');
+  assert.equal(L.pickHero([done, liveA], favs).id, 'liveA');
   assert.equal(L.pickHero([done, laterFav, soonFav, doneFav], favs).id, 'soonFav');
   assert.equal(L.pickHero([done, doneFav], favs).id, 'doneFav');
   assert.equal(L.pickHero([done, soonFav], new Set()), null);

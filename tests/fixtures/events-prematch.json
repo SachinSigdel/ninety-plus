@@ -1,0 +1,40 @@
+{
+ "header": {
+  "id": "401879170",
+  "competitions": [
+   {
+    "status": {
+     "type": {
+      "name": "STATUS_SCHEDULED",
+      "state": "pre",
+      "shortDetail": "1/7 - 3:00 PM EST"
+     }
+    },
+    "competitors": [
+     {
+      "id": "360",
+      "homeAway": "home",
+      "team": {
+       "id": "360",
+       "displayName": "Manchester United",
+       "shortDisplayName": "Man Utd",
+       "name": "Manchester United",
+       "location": "Manchester United"
+      }
+     },
+     {
+      "id": "361",
+      "homeAway": "away",
+      "team": {
+       "id": "361",
+       "displayName": "Newcastle United",
+       "shortDisplayName": "Newcastle",
+       "name": "Newcastle United",
+       "location": "Newcastle United"
+      }
+     }
+    ]
+   }
+  ]
+ }
+}

@@ -43,6 +43,51 @@
 //   home/away are numbers (percent stats are 0..100, one decimal); homeText/awayText are ready to show
 //   ('71.9%', '13'). stats is [] before kick-off (the feed then holds season totals, which are not shown)
 //   and when every number is zero (the feed has nothing for the match).
+//
+// parseEvents(json, homeId, awayId) -> Event[]
+//   The match timeline, oldest first: goals with their assists, cards, substitutions, missed penalties,
+//   VAR decisions, the period markers and the kicks of a shootout. Same json and ids as parseSummary.
+//   Never throws. [] when the feed has no keyEvents (before kick-off the key is simply absent).
+//
+// Event = {
+//   id        the feed's play id, '' if none
+//   minute    "66'", "90'+4'", or '' (kick-off and shootout kicks have none)
+//   kind      'goal' | 'own-goal' | 'penalty-goal' | 'penalty-missed' | 'yellow' | 'second-yellow' | 'red'
+//             | 'sub' | 'var' | 'period' | 'shootout-goal' | 'shootout-missed'
+//   side      'home' | 'away' | null. The team the event belongs to: who scored, whose player was carded
+//             or substituted, who took the penalty, who the VAR call is about. For an own goal it is the
+//             side whose score went UP, not the side of the player named. null for period markers.
+//   player    display name of the main person, '' if none: the scorer (for an own goal the unlucky
+//             defender, who plays for the OTHER side), the carded player, the player coming ON, the
+//             penalty taker, the player a VAR call names
+//   playerId  his feed id, '' if unknown
+//   other     the second person, '' if none: the assister of a goal, the player going OFF in a
+//             substitution, the goalkeeper who saved a penalty
+//   otherId   his feed id, '' if unknown (always '' for a goalkeeper; an assister named only in the
+//             feed's sentence gets his id from the line-ups when he is listed there)
+//   note      short extra words, '' if none
+//               goals      'penalty', 'own goal', 'header', 'volley', 'free kick', and ', VAR confirmed'
+//                          added when the feed says the goal stood after a review
+//               penalties  'penalty saved' | 'penalty missed'; shootout misses 'saved' | 'missed'
+//               cards      'second yellow'; a straight red carries the reason ('violent conduct')
+//               sub        'injury' when the feed says so
+//               var        'VAR: penalty', 'VAR: card upgraded', 'VAR: goal disallowed', ...
+//               period     'Kick-off', 'Half-time', 'Second half', 'Full time', 'End of 90 minutes',
+//                          'Extra time', 'Extra time half-time', 'Extra time second half',
+//                          'End of extra time', 'Penalty shootout', 'End of match'
+//   score     home-away after the event when the feed's sentence gives it: '1-0' on goals, and on the
+//             period markers that quote it (half-time, full time). On shootout kicks it is the shootout
+//             tally after the kick ('3-2'), also after a miss. '' otherwise.
+// }
+//   Where things come from (checked on 17 summaries, Aug - Dec 2026: Premier League, La Liga, Champions
+//   League, FA Cup, League Cup, a friendly):
+//   - keyEvents has goals, cards, substitutions, in-play penalties and the period markers.
+//   - VAR decisions are NOT in keyEvents; they are only in `commentary`, from where they are merged in
+//     at the place the commentary has them. The same goes for shootout kicks, which are read from the
+//     summary's `shootout` list (it has player and team ids) and ordered by the commentary.
+//   - 'Start Delay' / 'End Delay' (stoppages, mostly injuries, half of them with no words at all) are
+//     dropped, as is any type this file does not know, unless it is a scoring play (then it is a goal).
+//   - Smaller cup ties come without period markers; nothing is made up for them.
 
 // Where each formationPlace stands, by formation. The feed numbers places 1-11 in the data provider's
 // own scheme, which is neither row order nor the same from one formation to the next. Each entry lists
@@ -304,4 +349,240 @@ export function parseSummary(json, homeId, awayId) {
   } catch { out.lineups = { home: null, away: null }; }
   try { out.stats = matchStats(json, homeId, awayId); } catch { out.stats = []; }
   return out;
+}
+
+// ---- Timeline ----
+
+const PERIODS = {
+  kickoff: 'Kick-off', halftime: 'Half-time', 'start-2nd-half': 'Second half', 'end-regular-time': 'Full time',
+  'start-extra-time': 'Extra time', 'halftime-extra-time': 'Extra time half-time',
+  'start-2nd-half-extra-time': 'Extra time second half', 'end-extra-time': 'End of extra time',
+  'start-shootout': 'Penalty shootout', 'end-match': 'End of match',
+};
+const GOAL_STYLE = [[/header/, 'header'], [/volley/, 'volley'], [/free-?kick/, 'free kick']];
+// 'VAR Decision: Penalty Brentford.' and 'VAR Decision: Card upgraded Tyrone Mings (Aston Villa).' are
+// the two wordings seen. The 'goal' ones are the data provider's other known wordings, not yet met here.
+const VAR_WORDS = [[/^no goal/i, 'goal disallowed'], [/^goal/i, 'goal stands'], [/^no penalty/i, 'no penalty'],
+  [/^penalty/i, 'penalty'], [/^card upgraded/i, 'card upgraded']];
+
+// 'Penalty - Scored' -> 'penalty-scored'. The feed's own slug has a triple dash ('penalty---scored').
+const slug = (type) => str(type?.type || type?.text).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+const fold = (name) => str(name).normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().trim();
+const people = (play) => (Array.isArray(play?.participants) ? play.participants : [])
+  .map((p) => ({ id: str(p?.athlete?.id), name: str(p?.athlete?.displayName).trim() }));
+
+// 'Goal! Arsenal 2, Real Madrid 4. ...' -> { home: 2, away: 4 }. The home side is always named first.
+// In a shootout the kicks are in brackets ('Barrow 3(1), Kidderminster Harriers 3.') and are skipped.
+function scoreIn(text) {
+  const m = / (\d+)(?:\(\d+\))?, [^,]+? (\d+)(?:\(\d+\))?\.(?=\s|$|\p{Lu})/u.exec(str(text));
+  return m ? { home: Number(m[1]), away: Number(m[2]) } : null;
+}
+
+function eventKind(play) {
+  const type = slug(play.type);
+  const text = str(play.text);
+  if (/^var/.test(type)) return 'var';
+  if (/own-goal/.test(type)) return 'own-goal';
+  if (/penalty.*scored/.test(type)) return 'penalty-goal';
+  if (/penalty.*(saved|missed)/.test(type)) return 'penalty-missed';
+  if (/^goal/.test(type)) return 'goal';
+  // The feed has no type for a second yellow: it is a 'Red Card' whose sentence starts 'Second yellow card to'.
+  if (/second-yellow/.test(type) || (/(red|yellow)-card/.test(type) && /^second yellow/i.test(text))) return 'second-yellow';
+  if (/red-card/.test(type)) return 'red';
+  if (/yellow-card/.test(type)) return 'yellow';
+  if (/^substitution/.test(type)) return 'sub';
+  if (PERIODS[type]) return 'period';
+  return play.scoringPlay === true ? 'goal' : null;
+}
+
+export function parseEvents(json, homeId, awayId) {
+  try { return timeline(json, homeId, awayId); } catch { return []; }
+}
+
+function timeline(json, homeId, awayId) {
+  if (!json || typeof json !== 'object') return [];
+  const raw = (Array.isArray(json.keyEvents) ? json.keyEvents : []).filter((e) => e && typeof e === 'object');
+  if (!raw.length) return [];
+  const commentary = (Array.isArray(json.commentary) ? json.commentary : [])
+    .filter((c) => c && typeof c === 'object' && c.play && typeof c.play === 'object');
+
+  // Which side a team is: the ids passed in (ignored when the header knows the teams and does not list
+  // them), then the header's own home/away, then the team's name (commentary plays name the team but
+  // carry no id).
+  const sideById = new Map(), sideByName = new Map(), idByName = new Map();
+  const listed = (Array.isArray(json.header?.competitions?.[0]?.competitors) ? json.header.competitions[0].competitors : [])
+    .filter((c) => c && typeof c === 'object').map((c) => ({ id: str(c.team?.id ?? c.id), where: c.homeAway, team: c.team ?? {} }));
+  const known = (id) => !listed.length || listed.some((c) => c.id === id);
+  if (str(homeId) && known(str(homeId))) sideById.set(str(homeId), 'home');
+  if (str(awayId) && known(str(awayId)) && !sideById.has(str(awayId))) sideById.set(str(awayId), 'away');
+  for (const c of listed) {
+    const free = (c.where === 'home' || c.where === 'away') && ![...sideById.values()].includes(c.where);
+    if (c.id && !sideById.has(c.id) && free) sideById.set(c.id, c.where);
+  }
+  for (const c of listed) {
+    for (const n of [c.team.displayName, c.team.name, c.team.shortDisplayName, c.team.location]) {
+      if (str(n).trim() && sideById.has(c.id)) sideByName.set(fold(n), sideById.get(c.id));
+    }
+  }
+  for (const e of raw) {
+    const s = sideById.get(str(e.team?.id));
+    if (s && str(e.team?.displayName).trim()) sideByName.set(fold(e.team.displayName), s);
+    for (const p of people(e)) if (p.id && p.name && !idByName.has(fold(p.name))) idByName.set(fold(p.name), p.id);
+  }
+  for (const r of Array.isArray(json.rosters) ? json.rosters : []) {
+    for (const e of Array.isArray(r?.roster) ? r.roster : []) {
+      const id = str(e?.athlete?.id), name = fold(e?.athlete?.displayName);
+      if (id && name && !idByName.has(name)) idByName.set(name, id);
+    }
+  }
+  const sideOf = (team) => sideById.get(str(team?.id)) ?? sideByName.get(fold(team?.displayName)) ?? null;
+  const person = (p) => ({ name: p?.name ?? '', id: p?.id || idByName.get(fold(p?.name)) || '' });
+
+  const shots = shootoutKicks(json, commentary, sideOf);
+  // A play without an id can be neither matched nor doubled.
+  const shotIds = new Set(shots.map((k) => k.id).filter(Boolean));
+  const index = new Map(raw.map((e, i) => [str(e.id), i]).filter(([id]) => id));
+  const later = (i, test) => raw.slice(i + 1).some(test);
+
+  // One play -> one Event, or null for the ones that are dropped.
+  const build = (play, i) => {
+    const kind = eventKind(play);
+    if (!kind || shotIds.has(str(play.id))) return null;
+    const type = slug(play.type), text = str(play.text);
+    const [first, second] = people(play).map(person);
+    const ev = {
+      id: str(play.id), minute: str(play.clock?.displayValue), kind, side: sideOf(play.team),
+      player: first?.name ?? '', playerId: first?.id ?? '', other: '', otherId: '', note: '', score: '',
+    };
+    if (kind === 'period') {
+      const more = type === 'end-regular-time'
+        && later(i, (e) => Number(e.period?.number) > 2 || /extra-time|shootout/.test(slug(e.type)));
+      Object.assign(ev, { side: null, player: '', playerId: '', note: more ? 'End of 90 minutes' : PERIODS[type] });
+      if (type === 'kickoff') ev.minute = '';
+    } else if (kind === 'sub') {
+      if (second) Object.assign(ev, { other: second.name, otherId: second.id });
+      if (/because of an injury/i.test(text)) ev.note = 'injury';
+    } else if (kind === 'goal' || kind === 'penalty-goal' || kind === 'own-goal') {
+      const notes = [kind === 'own-goal' ? 'own goal' : kind === 'penalty-goal' ? 'penalty' : GOAL_STYLE.find(([re]) => re.test(type))?.[1]];
+      if (/confirmed following VAR/i.test(text)) notes.push('VAR confirmed');
+      ev.note = notes.filter(Boolean).join(', ');
+      // The second participant of a goal is the assister. The sentence ('... Assisted by X with a cross.')
+      // is the cross-check: when there is a sentence and it names no assist, the second name is not trusted;
+      // when it names one the feed left out of the participants (seen in FA Cup ties), the name is taken from it.
+      const told = /Assisted by (.+?)(?: with | following |\.|$)/.exec(text)?.[1]?.trim();
+      if (kind === 'goal') {
+        const helper = second && (told || !text) ? second : told ? person({ name: told }) : null;
+        if (helper) Object.assign(ev, { other: helper.name, otherId: helper.id });
+      }
+    } else if (kind === 'penalty-missed') {
+      const saved = /saved/i.test(`${type} ${text}`);
+      ev.note = saved ? 'penalty saved' : 'penalty missed';
+      if (saved) ev.other = keeper(text);
+    } else if (kind === 'second-yellow') {
+      ev.note = 'second yellow';
+    } else if (kind === 'red') {
+      ev.note = /shown the red card for (?:an? )?(.+?)\.?$/i.exec(text)?.[1]?.trim() ?? '';
+    } else if (kind === 'var') {
+      ev.note = `VAR: ${varWords(text, ev.player, [...sideByName.keys()])}`;
+    }
+    return ev;
+  };
+
+  // at = the keyEvent an item follows (its own index for a keyEvent), nth = its turn among the extras there.
+  const items = [];
+  raw.forEach((e, i) => { const ev = build(e, i); if (ev) items.push({ at: i, nth: 0, ev, play: e }); });
+  let nth = 0;
+
+  // VAR decisions live only in the commentary. Each goes right after the last keyEvent the commentary
+  // lists before it; if the two lists share no play at all, it goes by period and clock instead.
+  const shared = commentary.some((c) => index.has(str(c.play.id)));
+  const seen = new Set(index.keys());
+  let last = -1;
+  for (const c of commentary) {
+    const id = str(c.play.id);
+    if (index.has(id)) { last = index.get(id); continue; }
+    if (seen.has(id) || eventKind(c.play) !== 'var') continue;
+    if (id) seen.add(id);
+    const ev = build({ ...c.play, text: c.play.text ?? c.text }, -1);
+    if (ev) items.push({ at: shared ? last : byClock(raw, c.play), nth: ++nth, ev, play: c.play });
+  }
+
+  // Shootout kicks go after 'Start Shootout', or failing that before a closing 'End Match', or last.
+  if (shots.length) {
+    const start = raw.findIndex((e) => slug(e.type) === 'start-shootout');
+    const end = slug(raw[raw.length - 1].type) === 'end-match' ? raw.length - 1.5 : raw.length;
+    for (const ev of shots) items.push({ at: start >= 0 ? start : end, nth: ++nth, ev });
+  }
+  items.sort((a, b) => a.at - b.at || a.nth - b.nth);
+
+  // The running score, from the feed's own sentences. It settles the side of an own goal: the feed
+  // files an own goal under the team that BENEFITS (4 of 4 seen), and the score going up confirms it.
+  let now = { home: 0, away: 0 };
+  for (const { ev, play } of items) {
+    if (!play || /^shootout/.test(ev.kind)) continue;
+    const goal = ev.kind === 'goal' || ev.kind === 'own-goal' || ev.kind === 'penalty-goal';
+    const told = goal || ev.kind === 'period' ? scoreIn(play.text) : null;
+    if (!told) continue;
+    ev.score = `${told.home}-${told.away}`;
+    if (ev.kind === 'own-goal') {
+      const up = ['home', 'away'].filter((s) => told[s] === now[s] + 1);
+      if (up.length === 1 && told.home + told.away === now.home + now.away + 1) ev.side = up[0];
+    }
+    now = told;
+  }
+  return items.map((x) => x.ev);
+}
+
+// 'Penalty saved. X (A) right footed shot saved in the centre of the goal by Robin Roefs (B).' -> 'Robin Roefs'
+const keeper = (text) => /saved .*?\bby ([^()]+?) \(/i.exec(str(text))?.[1]?.trim() ?? '';
+
+// 'VAR Decision: Card upgraded Tyrone Mings (Aston Villa).' -> 'card upgraded'; 'VAR Decision: Penalty
+// Brentford.' -> 'penalty'. The player and the team are cut off: they are in player and side already.
+function varWords(text, player, teams) {
+  let words = str(text).replace(/^\s*VAR(?: Decision)?\s*[:-]?\s*/i, '').replace(/\.\s*$/, '').trim();
+  const cuts = [player, ...teams].filter(Boolean).map((n) => fold(words).indexOf(fold(n))).filter((n) => n > 0);
+  if (cuts.length && fold(words).length === words.length) words = words.slice(0, Math.min(...cuts)).trim();
+  words = words.replace(/\s*\([^)]*\)\s*$/, '').trim();
+  const known = VAR_WORDS.find(([re]) => re.test(words));
+  return known ? known[1] : words ? words[0].toLowerCase() + words.slice(1) : 'review';
+}
+
+// Index of the last keyEvent not later than this play, by period and clock (-1 if it precedes them all).
+function byClock(raw, play) {
+  const key = (p) => [Number(p.period?.number) || 0, Number(p.clock?.value) || 0];
+  const [period, clock] = key(play);
+  let at = -1;
+  raw.forEach((e, i) => { const [p, c] = key(e); if (p < period || (p === period && c <= clock)) at = i; });
+  return at;
+}
+
+// The kicks of a shootout, in the order they were taken, from the summary's `shootout` list:
+// [{ id: teamId, team: name, shots: [{ id, playerId, player, shotNumber, didScore }] }]. A shot's id is
+// its commentary play id, and the commentary gives the order (and whether a miss was saved); without
+// commentary the ids themselves, which rise with time, give it.
+function shootoutKicks(json, commentary, sideOf) {
+  const told = new Map();
+  commentary.forEach((c, i) => { if (!told.has(str(c.play.id))) told.set(str(c.play.id), { i, text: str(c.play.text ?? c.text) }); });
+  const kicks = [];
+  for (const team of Array.isArray(json.shootout) ? json.shootout : []) {
+    for (const s of Array.isArray(team?.shots) ? team.shots : []) {
+      if (!s || typeof s !== 'object') continue;
+      kicks.push({ s, side: sideOf({ id: team.id, displayName: team.team }), seen: told.get(str(s.id)) });
+    }
+  }
+  const turn = (k) => [k.seen ? k.seen.i : Infinity, Number(k.s.id) || Infinity, Number(k.s.shotNumber) || 0];
+  kicks.sort((a, b) => { const x = turn(a), y = turn(b); return (x[0] - y[0] || 0) || (x[1] - y[1] || 0) || x[2] - y[2]; });
+  const tally = { home: 0, away: 0 };
+  return kicks.map(({ s, side: kicker, seen }) => {
+    const scored = s.didScore === true;
+    if (scored && kicker) tally[kicker]++;
+    const saved = !scored && /saved/i.test(seen?.text ?? '');
+    return {
+      id: str(s.id), minute: '', kind: scored ? 'shootout-goal' : 'shootout-missed', side: kicker,
+      player: str(s.player).trim(), playerId: str(s.playerId),
+      other: saved ? keeper(seen.text) : '', otherId: '',
+      note: scored ? '' : saved ? 'saved' : seen ? 'missed' : '',
+      score: kicker ? `${tally.home}-${tally.away}` : '',
+    };
+  });
 }

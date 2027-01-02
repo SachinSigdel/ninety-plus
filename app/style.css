@@ -153,11 +153,25 @@ dialog::backdrop { background: #0e0f1a; }
 .unsided .ev { padding: 2px 8px; background: var(--bg); }
 .ev small { display: block; font-size: 12px; color: var(--dim); }
 .mark { display: inline-block; flex: none; width: 10px; height: 14px; border-radius: 2px; font-style: normal; }
-.mark.goal { min-width: 12px; width: auto; height: 12px; border-radius: 6px; background: var(--text); color: var(--bg);
-  font-size: 9px; font-weight: 800; line-height: 12px; text-align: center; padding: 0 3px; }
+/* a goal is a small football */
+.mark.goal { width: 14px; height: 14px; border-radius: 50%; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ccircle cx='12' cy='12' r='11' fill='%23fff' stroke='%23111' stroke-width='1.4'/%3E%3Cpath fill='%23111' d='M12 7.6l4.2 3-1.6 4.9H9.400l-1.600-4.900zM12 1.200l3.400 1.500L12 5zM8.600 2.700L12 1.200V5zM22.700 9.500l.1 3.700-3-2.100zM19.800 11.100l3 2.100-1.800 3.300zM18.400 20.700l-3.600 1.100 1.100-3.500zM14.800 21.800l1.100-3.500h3.500zM5.600 20.700l-1-2.400h3.500zM8.100 18.300l1.100 3.500-3.600-1.100zM1.300 9.500l2.900 1.600-3 2.100zM4.200 11.100L3 16.500l-1.800-3.300z'/%3E%3Cpath fill='none' stroke='%23111' stroke-width='1.1' d='M12 5v2.600M16.200 10.600l3.600.5M14.600 15.500l1.300 2.800M9.400 15.500l-1.300 2.800M7.800 10.600l-3.600.5'/%3E%3C/svg%3E") center / contain no-repeat; }
+.mark.goal.own { box-shadow: 0 0 0 1.5px var(--red); }
+.count { font-style: normal; font-size: 11px; font-weight: 800; }
 .mark.yellow { background: var(--yellow); box-shadow: 0 0 0 1px var(--yellow-edge); }
 .mark.red { background: var(--red); }
 .swap { font-style: normal; font-size: 12px; font-weight: 800; color: var(--dim); }
+/* the fuller timeline: assists, substitutions, penalties, VAR and the halves */
+.ev.scored > span { font-weight: 700; } .ev.scored small { font-weight: 400; }
+.events .min.goal { padding: 3px 0; background: var(--text); color: var(--bg); border-color: var(--text); line-height: 1.15; }
+.events .min.goal b { display: block; font-size: 14px; } .events .min.goal small { display: block; font-size: 11px; font-weight: 600; opacity: .7; }
+.mark.miss { width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--red); background: linear-gradient(45deg, transparent 43%, var(--red) 43% 57%, transparent 57%); }
+.mark.sub { width: 16px; height: 16px; border-radius: 50%; background: var(--row); border: 1px solid var(--line); color: var(--dim); font-size: 10px; font-weight: 800; line-height: 14px; text-align: center; }
+.mark.var { width: auto; height: 16px; padding: 0 4px; border-radius: 4px; border: 1px solid var(--line); color: var(--dim); font-size: 9px; font-weight: 800; line-height: 14px; letter-spacing: .04em; }
+.two { position: relative; flex: none; width: 14px; height: 16px; } .two .mark { position: absolute; top: 0; left: 0; } .two .red { top: 2px; left: 4px; }
+.ev .on::before { content: "↑ "; color: var(--live); font-weight: 800; }
+.ev .off::before { content: "↓ "; font-weight: 800; }
+.events .period { grid-template-columns: 1fr; justify-items: center; padding: 10px 0; }
+.events .period span { padding: 3px 12px; border-radius: 12px; background: var(--bg); border: 1px solid var(--line); font-size: 12px; font-weight: 700; color: var(--dim); font-variant-numeric: tabular-nums; }
 
 /* lineups */
 .side-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 56px; padding: 8px 20px; font-size: 15px; }
@@ -173,8 +187,10 @@ dialog::backdrop { background: #0e0f1a; }
 .shirt b { display: block; width: 28px; height: 28px; border-radius: 50%; font: 700 13px/28px var(--display); text-align: center;
   font-variant-numeric: tabular-nums; box-shadow: 0 0 0 1.5px var(--ring); }
 .shirt .mark, .shirt .swap { position: absolute; }
-.shirt .goal { top: -4px; left: -7px; box-shadow: 0 0 0 1.5px var(--grass); }
-.shirt .own { top: auto; bottom: -4px; }
+.shirt .goal { top: -5px; left: -8px; }
+.shirt .goal + .goal { left: -2px; } .shirt .goal + .goal + .goal { left: 4px; }
+.shirt .own { top: auto; bottom: -5px; }
+.shirt .count { position: absolute; top: -6px; left: 7px; padding: 0 3px; border-radius: 7px; background: var(--row); color: var(--text); line-height: 14px; }
 .shirt .yellow, .shirt .red { top: -5px; right: -5px; width: 8px; height: 11px; }
 .shirt .yellow + .red { right: -9px; }
 .shirt .swap { right: -8px; bottom: -5px; width: 13px; height: 13px; border-radius: 50%; background: var(--row); color: var(--text); font-size: 10px; line-height: 13px; text-align: center; }
@@ -185,13 +201,25 @@ dialog::backdrop { background: #0e0f1a; }
 .key.zones span { display: inline-flex; align-items: center; gap: 6px; }
 .bench { margin-top: 22px; }
 h3 { font: 700 17px/1.2 var(--display); padding: 0 20px 10px; }
-.bench ul, .stats { margin: 0 16px; border-radius: 18px; background: var(--row); overflow: hidden; }
-.bench li { display: grid; grid-template-columns: 48px 1fr auto; align-items: center; min-height: 44px; padding-right: 16px; border-bottom: 1px solid var(--bg); }
-.bench li:last-child, .stats li:last-child { border-bottom: 0; }
-.bench .num { text-align: center; color: var(--dim); font-variant-numeric: tabular-nums; }
-.bench .who { display: flex; align-items: center; gap: 6px; min-width: 0; }
-.bench .min { font-size: 14px; font-variant-numeric: tabular-nums; color: var(--dim); }
-.bench .unused .who { color: var(--dim); }
+.stats { margin: 0 16px; border-radius: 18px; background: var(--row); overflow: hidden; }
+.stats li:last-child { border-bottom: 0; }
+/* the benches: home down the left, away down the right */
+.bench-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 0 16px; align-items: start; }
+.bench-side { min-width: 0; border-radius: 18px; background: var(--row); overflow: hidden; }
+.bench h4 { display: flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 10px; font-size: 13px; font-weight: 700; border-bottom: 1px solid var(--bg); }
+.bench li { display: flex; align-items: center; gap: 8px; min-height: 50px; padding: 5px 10px; border-bottom: 1px solid var(--bg); }
+.bench li:last-child { border-bottom: 0; }
+.bench .away h4, .bench .away li { flex-direction: row-reverse; text-align: right; }
+.bench .who { min-width: 0; flex: 1; }
+.bench .nm { display: block; font-size: 14px; line-height: 18px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bench small { display: flex; align-items: center; gap: 5px; min-height: 15px; font-size: 12px; line-height: 15px; color: var(--dim); font-variant-numeric: tabular-nums; }
+.bench .away small { flex-direction: row-reverse; }
+.bench .unused { color: var(--dim); }
+.bench .none { padding: 14px 10px; font-size: 13px; color: var(--dim); }
+/* a player's picture, with the shirt number underneath for when there is none */
+.face { position: relative; flex: none; width: 36px; height: 36px; border-radius: 50%; background: var(--bg); overflow: hidden; }
+.face b { display: block; font: 700 13px/36px var(--display); text-align: center; color: var(--dim); font-variant-numeric: tabular-nums; }
+.face img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: top; background: var(--bg); }
 
 /* stats */
 .legend { display: flex; justify-content: space-between; padding: 8px 20px 10px; font-size: 15px; font-weight: 600; }

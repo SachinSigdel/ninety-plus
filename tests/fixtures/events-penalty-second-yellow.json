@@ -1,0 +1,867 @@
+{
+ "header": {
+  "id": "401878730",
+  "competitions": [
+   {
+    "status": {
+     "type": {
+      "name": "STATUS_FULL_TIME",
+      "state": "post",
+      "shortDetail": "FT"
+     }
+    },
+    "competitors": [
+     {
+      "id": "388",
+      "homeAway": "home",
+      "score": "1",
+      "team": {
+       "id": "388",
+       "displayName": "Coventry City",
+       "shortDisplayName": "Coventry",
+       "name": "Coventry City",
+       "location": "Coventry City"
+      }
+     },
+     {
+      "id": "337",
+      "homeAway": "away",
+      "score": "3",
+      "team": {
+       "id": "337",
+       "displayName": "Brentford",
+       "shortDisplayName": "Brentford",
+       "name": "Brentford",
+       "location": "Brentford"
+      }
+     }
+    ]
+   }
+  ]
+ },
+ "keyEvents": [
+  {
+   "id": "56763058",
+   "type": {
+    "id": "80",
+    "text": "Kickoff",
+    "type": "kickoff"
+   },
+   "text": "First Half begins.",
+   "period": {
+    "number": 1
+   },
+   "clock": {
+    "value": 0.0,
+    "displayValue": ""
+   },
+   "scoringPlay": false,
+   "shootout": false
+  },
+  {
+   "id": "56763345",
+   "type": {
+    "id": "70",
+    "text": "Goal",
+    "type": "goal"
+   },
+   "text": "Goal! Coventry City 0, Brentford 1. Jaidon Anthony (Brentford) right footed shot from the centre of the box to the bottom right corner. Assisted by Igor Thiago.",
+   "shortText": "Jaidon Anthony Goal",
+   "period": {
+    "number": 1
+   },
+   "clock": {
+    "value": 258.0,
+    "displayValue": "5'"
+   },
+   "scoringPlay": true,
+   "team": {
+    "id": "337",
+    "displayName": "Brentford"
+   },
+   "participants": [
+    {
+     "athlete": {
+      "id": "307657",
+      "displayName": "Jaidon Anthony"
+     }
+    },
+    {
+     "athlete": {
+      "id": "301894",
+      "displayName": "Igor Thiago"
+     }
+    }
+   ],
+   "shootout": false
+  },
+  {
+   "id": "56763825",
+   "type": {
+    "id": "94",
+    "text": "Yellow Card",
+    "type": "yellow-card"
+   },
+   "text": "Frank Onyeka (Coventry City) is shown the yellow card for handball.",
+   "shortText": "Frank Onyeka Yellow Card",
+   "period": {
+    "number": 1
+   },
+   "clock": {
+    "value": 581.0,
+    "displayValue": "10'"
+   },
+   "scoringPlay": false,
+   "team": {
+    "id": "388",
+    "displayName": "Coventry City"
+   },
+   "participants": [
+    {
+     "athlete": {
+      "id": "258491",
+      "displayName": "Frank Onyeka"
+     }
+    }
+   ],
+   "shootout": false
+  },
+  {
+   "id": "56764890",
+   "type": {
+    "id": "70",
+    "text": "Goal",
+    "type": "goal"
+   },
+   "text": "Goal! Coventry City 1, Brentford 1. Jack Rudoni (Coventry City) right footed shot from the right side of the box to the bottom left corner. Assisted by Milan van Ewijk.",
+   "shortText": "Jack Rudoni Goal",
+   "period": {
+    "number": 1
+   },
+   "clock": {
+    "value": 1593.0,
+    "displayValue": "27'"
+   },
+   "scoringPlay": true,
+   "team": {
+    "id": "388",
+    "displayName": "Coventry City"
+   },
+   "participants": [
+    {
+     "athlete": {
+      "id": "286967",
+      "displayName": "Jack Rudoni"
+     }
+    },
+    {
+     "athlete": {
+      "id": "281139",
+      "displayName": "Milan van Ewijk"
+     }
+    }
+   ],
+   "shootout": false
+  },
+  {
+   "id": "56766047",
+   "type": {
+    "id": "129",
+    "text": "Start Delay",
+    "type": "start-delay"
+   },
+   "period": {
+    "number": 1
+   },
+   "clock": {
+    "value": 2543.0,
+    "displayValue": "43'"
+   },
+   "scoringPlay": false,
+   "team": {
+    "id": "337",
+    "displayName": "Brentford"
+   },
+   "shootout": false
+  },
+  {
+   "id": "56766049",
+   "type": {
+    "id": "130",
+    "text": "End Delay",
+    "type": "end-delay"
+   },
+   "period": {
+    "number": 1
+   },
+   "clock": {
+    "value": 2598.0,
+    "displayValue": "44'"
+   },
+   "scoringPlay": false,
+   "team": {
+    "id": "337",
+    "displayName": "Brentford"
+   },
+   "shootout": false
+  },
+  {
+   "id": "56766056",
+   "type": {
+    "id": "98",
+    "text": "Penalty - Scored",
+    "type": "penalty---scored"
+   },
+   "text": "Goal! Coventry City 1, Brentford 2. Igor Thiago (Brentford) converts the penalty with a right footed shot to the centre of the goal.",
+   "shortText": "Igor Thiago Penalty - Scored",
+   "period": {
+    "number": 1
+   },
+   "clock": {
+    "value": 2651.0,
+    "displayValue": "45'"
+   },
+   "scoringPlay": true,
+   "team": {
+    "id": "337",
+    "displayName": "Brentford"
+   },
+   "participants": [
+    {
+     "athlete": {
+      "id": "301894",
+      "displayName": "Igor Thiago"
+     }
+    }
+   ],
+   "shootout": false
+  },
+  {
+   "id": "56766651",
+   "type": {
+    "id": "81",
+    "text": "Halftime",
+    "type": "halftime"
+   },
+   "text": "First Half ends, Coventry City 1, Brentford 2.",
+   "period": {
+    "number": 1
+   },
+   "clock": {
+    "value": 2700.0,
+    "displayValue": "45'+6'"
+   },
+   "scoringPlay": false,
+   "shootout": false
+  },
+  {
+   "id": "56767465",
+   "type": {
+    "id": "82",
+    "text": "Start 2nd Half",
+    "type": "start-2nd-half"
+   },
+   "text": "Second Half begins Coventry City 1, Brentford 2.",
+   "period": {
+    "number": 2
+   },
+   "clock": {
+    "value": 2700.0,
+    "displayValue": "45'"
+   },
+   "scoringPlay": false,
+   "shootout": false
+  },
+  {
+   "id": "56769811",
+   "type": {
+    "id": "76",
+    "text": "Substitution",
+    "type": "substitution"
+   },
+   "text": "Substitution, Coventry City. Ellis Simms replaces Yann Gboho.",
+   "shortText": "Ellis Simms Substitution",
+   "period": {
+    "number": 2
+   },
+   "clock": {
+    "value": 3916.0,
+    "displayValue": "66'"
+   },
+   "scoringPlay": false,
+   "team": {
+    "id": "388",
+    "displayName": "Coventry City"
+   },
+   "participants": [
+    {
+     "athlete": {
+      "id": "282647",
+      "displayName": "Ellis Simms"
+     }
+    },
+    {
+     "athlete": {
+      "id": "277383",
+      "displayName": "Yann Gboho"
+     }
+    }
+   ],
+   "shootout": false
+  },
+  {
+   "id": "56769923",
+   "type": {
+    "id": "93",
+    "text": "Red Card",
+    "type": "red-card"
+   },
+   "text": "Second yellow card to Frank Onyeka (Coventry City) for a bad foul.",
+   "shortText": "Frank Onyeka Red Card",
+   "period": {
+    "number": 2
+   },
+   "clock": {
+    "value": 3952.0,
+    "displayValue": "66'"
+   },
+   "scoringPlay": false,
+   "team": {
+    "id": "388",
+    "displayName": "Coventry City"
+   },
+   "participants": [
+    {
+     "athlete": {
+      "id": "258491",
+      "displayName": "Frank Onyeka"
+     }
+    }
+   ],
+   "shootout": false
+  },
+  {
+   "id": "56770603",
+   "type": {
+    "id": "76",
+    "text": "Substitution",
+    "type": "substitution"
+   },
+   "text": "Substitution, Brentford. Dango Ouattara replaces Jaidon Anthony.",
+   "shortText": "Dango Ouattara Substitution",
+   "period": {
+    "number": 2
+   },
+   "clock": {
+    "value": 4325.0,
+    "displayValue": "73'"
+   },
+   "scoringPlay": false,
+   "team": {
+    "id": "337",
+    "displayName": "Brentford"
+   },
+   "participants": [
+    {
+     "athlete": {
+      "id": "315530",
+      "displayName": "Dango Ouattara"
+     }
+    },
+    {
+     "athlete": {
+      "id": "307657",
+      "displayName": "Jaidon Anthony"
+     }
+    }
+   ],
+   "shootout": false
+  },
+  {
+   "id": "56771039",
+   "type": {
+    "id": "94",
+    "text": "Yellow Card",
+    "type": "yellow-card"
+   },
+   "text": "Stephen Mfuni (Coventry City) is shown the yellow card for a bad foul.",
+   "shortText": "Stephen Mfuni Yellow Card",
+   "period": {
+    "number": 2
+   },
+   "clock": {
+    "value": 4503.0,
+    "displayValue": "76'"
+   },
+   "scoringPlay": false,
+   "team": {
+    "id": "388",
+    "displayName": "Coventry City"
+   },
+   "participants": [
+    {
+     "athlete": {
+      "id": "374220",
+      "displayName": "Stephen Mfuni"
+     }
+    }
+   ],
+   "shootout": false
+  },
+  {
+   "id": "56771361",
+   "type": {
+    "id": "76",
+    "text": "Substitution",
+    "type": "substitution"
+   },
+   "text": "Substitution, Coventry City. Victor Torp replaces Matt Grimes.",
+   "shortText": "Victor Torp Substitution",
+   "period": {
+    "number": 2
+   },
+   "clock": {
+    "value": 4825.0,
+    "displayValue": "81'"
+   },
+   "scoringPlay": false,
+   "team": {
+    "id": "388",
+    "displayName": "Coventry City"
+   },
+   "participants": [
+    {
+     "athlete": {
+      "id": "256015",
+      "displayName": "Victor Torp"
+     }
+    },
+    {
+     "athlete": {
+      "id": "191337",
+      "displayName": "Matt Grimes"
+     }
+    }
+   ],
+   "shootout": false
+  },
+  {
+   "id": "56771472",
+   "type": {
+    "id": "76",
+    "text": "Substitution",
+    "type": "substitution"
+   },
+   "text": "Substitution, Coventry City. Ephron Mason-Clark replaces Brandon Thomas-Asante.",
+   "shortText": "Ephron Mason-Clark Substitution",
+   "period": {
+    "number": 2
+   },
+   "clock": {
+    "value": 4838.0,
+    "displayValue": "81'"
+   },
+   "scoringPlay": false,
+   "team": {
+    "id": "388",
+    "displayName": "Coventry City"
+   },
+   "participants": [
+    {
+     "athlete": {
+      "id": "246954",
+      "displayName": "Ephron Mason-Clark"
+     }
+    },
+    {
+     "athlete": {
+      "id": "240495",
+      "displayName": "Brandon Thomas-Asante"
+     }
+    }
+   ],
+   "shootout": false
+  },
+  {
+   "id": "56771473",
+   "type": {
+    "id": "76",
+    "text": "Substitution",
+    "type": "substitution"
+   },
+   "text": "Substitution, Coventry City. Gustavo Hamer replaces Jack Rudoni.",
+   "shortText": "Gustavo Hamer Substitution",
+   "period": {
+    "number": 2
+   },
+   "clock": {
+    "value": 4849.0,
+    "displayValue": "81'"
+   },
+   "scoringPlay": false,
+   "team": {
+    "id": "388",
+    "displayName": "Coventry City"
+   },
+   "participants": [
+    {
+     "athlete": {
+      "id": "236912",
+      "displayName": "Gustavo Hamer"
+     }
+    },
+    {
+     "athlete": {
+      "id": "286967",
+      "displayName": "Jack Rudoni"
+     }
+    }
+   ],
+   "shootout": false
+  },
+  {
+   "id": "56771475",
+   "type": {
+    "id": "76",
+    "text": "Substitution",
+    "type": "substitution"
+   },
+   "text": "Substitution, Brentford. Mamadou Sangaré replaces Yehor Yarmoliuk.",
+   "shortText": "Mamadou Sangare Substitution",
+   "period": {
+    "number": 2
+   },
+   "clock": {
+    "value": 4860.0,
+    "displayValue": "81'"
+   },
+   "scoringPlay": false,
+   "team": {
+    "id": "337",
+    "displayName": "Brentford"
+   },
+   "participants": [
+    {
+     "athlete": {
+      "id": "228547",
+      "displayName": "Mamadou Sangare"
+     }
+    },
+    {
+     "athlete": {
+      "id": "342029",
+      "displayName": "Yehor Yarmoliuk"
+     }
+    }
+   ],
+   "shootout": false
+  },
+  {
+   "id": "56771474",
+   "type": {
+    "id": "76",
+    "text": "Substitution",
+    "type": "substitution"
+   },
+   "text": "Substitution, Brentford. El Hadji Malick Diouf replaces Keane Lewis-Potter.",
+   "shortText": "El Hadji Malick Diouf Substituti",
+   "period": {
+    "number": 2
+   },
+   "clock": {
+    "value": 4860.0,
+    "displayValue": "81'"
+   },
+   "scoringPlay": false,
+   "team": {
+    "id": "337",
+    "displayName": "Brentford"
+   },
+   "participants": [
+    {
+     "athlete": {
+      "id": "359796",
+      "displayName": "El Hadji Malick Diouf"
+     }
+    },
+    {
+     "athlete": {
+      "id": "284490",
+      "displayName": "Keane Lewis-Potter"
+     }
+    }
+   ],
+   "shootout": false
+  },
+  {
+   "id": "56771561",
+   "type": {
+    "id": "94",
+    "text": "Yellow Card",
+    "type": "yellow-card"
+   },
+   "text": "Michael Kayode (Brentford) is shown the yellow card.",
+   "shortText": "Michael Kayode Yellow Card",
+   "period": {
+    "number": 2
+   },
+   "clock": {
+    "value": 4934.0,
+    "displayValue": "83'"
+   },
+   "scoringPlay": false,
+   "team": {
+    "id": "337",
+    "displayName": "Brentford"
+   },
+   "participants": [
+    {
+     "athlete": {
+      "id": "356640",
+      "displayName": "Michael Kayode"
+     }
+    }
+   ],
+   "shootout": false
+  },
+  {
+   "id": "56771701",
+   "type": {
+    "id": "76",
+    "text": "Substitution",
+    "type": "substitution"
+   },
+   "text": "Substitution, Brentford. Fábio Carvalho replaces Mikkel Damsgaard.",
+   "shortText": "Fábio Carvalho Substitution",
+   "period": {
+    "number": 2
+   },
+   "clock": {
+    "value": 5086.0,
+    "displayValue": "85'"
+   },
+   "scoringPlay": false,
+   "team": {
+    "id": "337",
+    "displayName": "Brentford"
+   },
+   "participants": [
+    {
+     "athlete": {
+      "id": "231049",
+      "displayName": "Fábio Carvalho"
+     }
+    },
+    {
+     "athlete": {
+      "id": "308932",
+      "displayName": "Mikkel Damsgaard"
+     }
+    }
+   ],
+   "shootout": false
+  },
+  {
+   "id": "56771852",
+   "type": {
+    "id": "70",
+    "text": "Goal",
+    "type": "goal"
+   },
+   "text": "Goal! Coventry City 1, Brentford 3. Fábio Carvalho (Brentford) right footed shot from very close range to the centre of the goal.",
+   "shortText": "Fábio Carvalho Goal",
+   "period": {
+    "number": 2
+   },
+   "clock": {
+    "value": 5180.0,
+    "displayValue": "87'"
+   },
+   "scoringPlay": true,
+   "team": {
+    "id": "337",
+    "displayName": "Brentford"
+   },
+   "participants": [
+    {
+     "athlete": {
+      "id": "231049",
+      "displayName": "Fábio Carvalho"
+     }
+    }
+   ],
+   "shootout": false
+  },
+  {
+   "id": "56772534",
+   "type": {
+    "id": "83",
+    "text": "End Regular Time",
+    "type": "end-regular-time"
+   },
+   "text": "Second Half ends, Coventry City 1, Brentford 3.",
+   "period": {
+    "number": 2
+   },
+   "clock": {
+    "value": 5400.0,
+    "displayValue": "90'+6'"
+   },
+   "scoringPlay": false,
+   "shootout": false
+  }
+ ],
+ "commentary": [
+  {
+   "sequence": 1,
+   "play": {
+    "id": "56763058"
+   }
+  },
+  {
+   "sequence": 7,
+   "play": {
+    "id": "56763345"
+   }
+  },
+  {
+   "sequence": 14,
+   "play": {
+    "id": "56763825"
+   }
+  },
+  {
+   "sequence": 29,
+   "play": {
+    "id": "56764890"
+   }
+  },
+  {
+   "sequence": 46,
+   "text": "VAR Decision: Penalty Brentford.",
+   "play": {
+    "id": "56766048",
+    "type": {
+     "id": "172",
+     "text": "VAR - Referee decision cancelled",
+     "type": "var---referee-decision-cancelled"
+    },
+    "text": "VAR Decision: Penalty Brentford.",
+    "shortText": "Kevin Schade VAR - Referee decis",
+    "period": {
+     "number": 1
+    },
+    "clock": {
+     "value": 2543.0,
+     "displayValue": "43'"
+    },
+    "team": {
+     "displayName": "Brentford"
+    },
+    "participants": [
+     {
+      "athlete": {
+       "displayName": "Kevin Schade"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "sequence": 47,
+   "play": {
+    "id": "56766056"
+   }
+  },
+  {
+   "sequence": 50,
+   "play": {
+    "id": "56766651"
+   }
+  },
+  {
+   "sequence": 51,
+   "play": {
+    "id": "56767465"
+   }
+  },
+  {
+   "sequence": 68,
+   "play": {
+    "id": "56769811"
+   }
+  },
+  {
+   "sequence": 71,
+   "play": {
+    "id": "56769923"
+   }
+  },
+  {
+   "sequence": 75,
+   "play": {
+    "id": "56770603"
+   }
+  },
+  {
+   "sequence": 81,
+   "play": {
+    "id": "56771039"
+   }
+  },
+  {
+   "sequence": 88,
+   "play": {
+    "id": "56771361"
+   }
+  },
+  {
+   "sequence": 89,
+   "play": {
+    "id": "56771472"
+   }
+  },
+  {
+   "sequence": 90,
+   "play": {
+    "id": "56771473"
+   }
+  },
+  {
+   "sequence": 91,
+   "play": {
+    "id": "56771474"
+   }
+  },
+  {
+   "sequence": 92,
+   "play": {
+    "id": "56771475"
+   }
+  },
+  {
+   "sequence": 93,
+   "play": {
+    "id": "56771561"
+   }
+  },
+  {
+   "sequence": 95,
+   "play": {
+    "id": "56771701"
+   }
+  },
+  {
+   "sequence": 97,
+   "play": {
+    "id": "56771852"
+   }
+  },
+  {
+   "sequence": 104,
+   "play": {
+    "id": "56772534"
+   }
+  }
+ ]
+}

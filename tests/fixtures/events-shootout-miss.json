@@ -1,0 +1,1685 @@
+{
+ "header": {
+  "id": "401867394",
+  "competitions": [
+   {
+    "status": {
+     "type": {
+      "name": "STATUS_FINAL_PEN",
+      "state": "post",
+      "shortDetail": "FT-Pens"
+     }
+    },
+    "competitors": [
+     {
+      "id": "360",
+      "homeAway": "home",
+      "score": "1",
+      "shootoutScore": 5.0,
+      "team": {
+       "id": "360",
+       "displayName": "Manchester United",
+       "shortDisplayName": "Man Utd",
+       "name": "Manchester United",
+       "location": "Manchester United"
+      }
+     },
+     {
+      "id": "357",
+      "homeAway": "away",
+      "score": "1",
+      "shootoutScore": 4.0,
+      "team": {
+       "id": "357",
+       "displayName": "Leeds United",
+       "shortDisplayName": "Leeds",
+       "name": "Leeds United",
+       "location": "Leeds United"
+      }
+     }
+    ]
+   }
+  ]
+ },
+ "keyEvents": [
+  {
+   "id": "50772886",
+   "type": {
+    "id": "80",
+    "text": "Kickoff",
+    "type": "kickoff"
+   },
+   "text": "First Half begins.",
+   "period": {
+    "number": 1
+   },
+   "clock": {
+    "value": 0.0,
+    "displayValue": ""
+   },
+   "scoringPlay": false,
+   "shootout": false
+  },
+  {
+   "id": "50773324",
+   "type": {
+    "id": "70",
+    "text": "Goal",
+    "type": "goal"
+   },
+   "text": "Goal! Manchester United 1, Leeds United 0. Joshua Zirkzee (Manchester United) left footed shot from the centre of the box to the bottom left corner. Assisted by Bryan Mbeumo following a fast break.",
+   "shortText": "Joshua Zirkzee Goal",
+   "period": {
+    "number": 1
+   },
+   "clock": {
+    "value": 904.0,
+    "displayValue": "16'"
+   },
+   "scoringPlay": true,
+   "team": {
+    "id": "360",
+    "displayName": "Manchester United"
+   },
+   "participants": [
+    {
+     "athlete": {
+      "id": "276327",
+      "displayName": "Joshua Zirkzee"
+     }
+    },
+    {
+     "athlete": {
+      "id": "271170",
+      "displayName": "Bryan Mbeumo"
+     }
+    }
+   ],
+   "shootout": false
+  },
+  {
+   "id": "50773827",
+   "type": {
+    "id": "70",
+    "text": "Goal",
+    "type": "goal"
+   },
+   "text": "Goal! Manchester United 1, Leeds United 1. Brenden Aaronson (Leeds United) right footed shot from the centre of the box to the bottom left corner. Assisted by Daniel James.",
+   "shortText": "Brenden Aaronson Goal",
+   "period": {
+    "number": 1
+   },
+   "clock": {
+    "value": 1683.0,
+    "displayValue": "29'"
+   },
+   "scoringPlay": true,
+   "team": {
+    "id": "357",
+    "displayName": "Leeds United"
+   },
+   "participants": [
+    {
+     "athlete": {
+      "id": "259653",
+      "displayName": "Brenden Aaronson"
+     }
+    },
+    {
+     "athlete": {
+      "id": "203072",
+      "displayName": "Daniel James"
+     }
+    }
+   ],
+   "shootout": false
+  },
+  {
+   "id": "50774505",
+   "type": {
+    "id": "81",
+    "text": "Halftime",
+    "type": "halftime"
+   },
+   "text": "First Half ends, Manchester United 1, Leeds United 1.",
+   "period": {
+    "number": 1
+   },
+   "clock": {
+    "value": 2700.0,
+    "displayValue": "45'+1'"
+   },
+   "scoringPlay": false,
+   "shootout": false
+  },
+  {
+   "id": "50774829",
+   "type": {
+    "id": "76",
+    "text": "Substitution",
+    "type": "substitution"
+   },
+   "text": "Substitution, Manchester United. Tynan Thompson replaces Patrick Dorgu.",
+   "shortText": "Tynan Thompson Substitution",
+   "period": {
+    "number": 2
+   },
+   "clock": {
+    "value": 2700.0,
+    "displayValue": "45'"
+   },
+   "scoringPlay": false,
+   "team": {
+    "id": "360",
+    "displayName": "Manchester United"
+   },
+   "participants": [
+    {
+     "athlete": {
+      "id": "397881",
+      "displayName": "Tynan Thompson"
+     }
+    },
+    {
+     "athlete": {
+      "id": "366781",
+      "displayName": "Patrick Dorgu"
+     }
+    }
+   ],
+   "shootout": false
+  },
+  {
+   "id": "50774830",
+   "type": {
+    "id": "76",
+    "text": "Substitution",
+    "type": "substitution"
+   },
+   "text": "Substitution, Manchester United. Toby Collyer replaces Andrey Santos.",
+   "shortText": "Toby Collyer Substitution",
+   "period": {
+    "number": 2
+   },
+   "clock": {
+    "value": 2700.0,
+    "displayValue": "45'"
+   },
+   "scoringPlay": false,
+   "team": {
+    "id": "360",
+    "displayName": "Manchester United"
+   },
+   "participants": [
+    {
+     "athlete": {
+      "id": "308778",
+      "displayName": "Toby Collyer"
+     }
+    },
+    {
+     "athlete": {
+      "id": "314858",
+      "displayName": "Andrey Santos"
+     }
+    }
+   ],
+   "shootout": false
+  },
+  {
+   "id": "50774831",
+   "type": {
+    "id": "76",
+    "text": "Substitution",
+    "type": "substitution"
+   },
+   "text": "Substitution, Manchester United. Daniel Armer replaces Ayden Heaven.",
+   "shortText": "Daniel Armer Substitution",
+   "period": {
+    "number": 2
+   },
+   "clock": {
+    "value": 2700.0,
+    "displayValue": "45'"
+   },
+   "scoringPlay": false,
+   "team": {
+    "id": "360",
+    "displayName": "Manchester United"
+   },
+   "participants": [
+    {
+     "athlete": {
+      "id": "381055",
+      "displayName": "Daniel Armer"
+     }
+    },
+    {
+     "athlete": {
+      "id": "356044",
+      "displayName": "Ayden Heaven"
+     }
+    }
+   ],
+   "shootout": false
+  },
+  {
+   "id": "50774882",
+   "type": {
+    "id": "76",
+    "text": "Substitution",
+    "type": "substitution"
+   },
+   "text": "Substitution, Leeds United. Alex Cairns replaces James Trafford.",
+   "shortText": "Alex Cairns Substitution",
+   "period": {
+    "number": 2
+   },
+   "clock": {
+    "value": 2700.0,
+    "displayValue": "45'"
+   },
+   "scoringPlay": false,
+   "team": {
+    "id": "357",
+    "displayName": "Leeds United"
+   },
+   "participants": [
+    {
+     "athlete": {
+      "id": "164148",
+      "displayName": "Alex Cairns"
+     }
+    },
+    {
+     "athlete": {
+      "id": "307118",
+      "displayName": "James Trafford"
+     }
+    }
+   ],
+   "shootout": false
+  },
+  {
+   "id": "50774883",
+   "type": {
+    "id": "76",
+    "text": "Substitution",
+    "type": "substitution"
+   },
+   "text": "Substitution, Leeds United. James Justin replaces Rhys Chadwick.",
+   "shortText": "James Justin Substitution",
+   "period": {
+    "number": 2
+   },
+   "clock": {
+    "value": 2700.0,
+    "displayValue": "45'"
+   },
+   "scoringPlay": false,
+   "team": {
+    "id": "357",
+    "displayName": "Leeds United"
+   },
+   "participants": [
+    {
+     "athlete": {
+      "id": "231863",
+      "displayName": "James Justin"
+     }
+    },
+    {
+     "athlete": {
+      "id": "407584",
+      "displayName": "Rhys Chadwick"
+     }
+    }
+   ],
+   "shootout": false
+  },
+  {
+   "id": "50774982",
+   "type": {
+    "id": "76",
+    "text": "Substitution",
+    "type": "substitution"
+   },
+   "text": "Substitution, Leeds United. Noah Okafor replaces Daniel James.",
+   "shortText": "Noah Okafor Substitution",
+   "period": {
+    "number": 2
+   },
+   "clock": {
+    "value": 2700.0,
+    "displayValue": "45'"
+   },
+   "scoringPlay": false,
+   "team": {
+    "id": "357",
+    "displayName": "Leeds United"
+   },
+   "participants": [
+    {
+     "athlete": {
+      "id": "270641",
+      "displayName": "Noah Okafor"
+     }
+    },
+    {
+     "athlete": {
+      "id": "203072",
+      "displayName": "Daniel James"
+     }
+    }
+   ],
+   "shootout": false
+  },
+  {
+   "id": "50774983",
+   "type": {
+    "id": "76",
+    "text": "Substitution",
+    "type": "substitution"
+   },
+   "text": "Substitution, Leeds United. Harry Wilson replaces Brenden Aaronson.",
+   "shortText": "Harry Wilson Substitution",
+   "period": {
+    "number": 2
+   },
+   "clock": {
+    "value": 2700.0,
+    "displayValue": "45'"
+   },
+   "scoringPlay": false,
+   "team": {
+    "id": "357",
+    "displayName": "Leeds United"
+   },
+   "participants": [
+    {
+     "athlete": {
+      "id": "194801",
+      "displayName": "Harry Wilson"
+     }
+    },
+    {
+     "athlete": {
+      "id": "259653",
+      "displayName": "Brenden Aaronson"
+     }
+    }
+   ],
+   "shootout": false
+  },
+  {
+   "id": "50774984",
+   "type": {
+    "id": "76",
+    "text": "Substitution",
+    "type": "substitution"
+   },
+   "text": "Substitution, Leeds United. Dominic Calvert-Lewin replaces Lukas Nmecha.",
+   "shortText": "Dominic Calvert-Lewin Substituti",
+   "period": {
+    "number": 2
+   },
+   "clock": {
+    "value": 2700.0,
+    "displayValue": "45'"
+   },
+   "scoringPlay": false,
+   "team": {
+    "id": "357",
+    "displayName": "Leeds United"
+   },
+   "participants": [
+    {
+     "athlete": {
+      "id": "197717",
+      "displayName": "Dominic Calvert-Lewin"
+     }
+    },
+    {
+     "athlete": {
+      "id": "258956",
+      "displayName": "Lukas Nmecha"
+     }
+    }
+   ],
+   "shootout": false
+  },
+  {
+   "id": "50774985",
+   "type": {
+    "id": "76",
+    "text": "Substitution",
+    "type": "substitution"
+   },
+   "text": "Substitution, Leeds United. Wilfried Gnonto replaces Jayden Bogle.",
+   "shortText": "Wilfried Gnonto Substitution",
+   "period": {
+    "number": 2
+   },
+   "clock": {
+    "value": 2700.0,
+    "displayValue": "45'"
+   },
+   "scoringPlay": false,
+   "team": {
+    "id": "357",
+    "displayName": "Leeds United"
+   },
+   "participants": [
+    {
+     "athlete": {
+      "id": "297784",
+      "displayName": "Wilfried Gnonto"
+     }
+    },
+    {
+     "athlete": {
+      "id": "243408",
+      "displayName": "Jayden Bogle"
+     }
+    }
+   ],
+   "shootout": false
+  },
+  {
+   "id": "50774997",
+   "type": {
+    "id": "76",
+    "text": "Substitution",
+    "type": "substitution"
+   },
+   "text": "Substitution, Leeds United. Alfie Cresswell replaces Tarik Muharemovic.",
+   "shortText": "Alfie Cresswell Substitution",
+   "period": {
+    "number": 2
+   },
+   "clock": {
+    "value": 2700.0,
+    "displayValue": "45'"
+   },
+   "scoringPlay": false,
+   "team": {
+    "id": "357",
+    "displayName": "Leeds United"
+   },
+   "participants": [
+    {
+     "athlete": {
+      "id": "408489",
+      "displayName": "Alfie Cresswell"
+     }
+    },
+    {
+     "athlete": {
+      "id": "318390",
+      "displayName": "Tarik Muharemovic"
+     }
+    }
+   ],
+   "shootout": false
+  },
+  {
+   "id": "50774998",
+   "type": {
+    "id": "76",
+    "text": "Substitution",
+    "type": "substitution"
+   },
+   "text": "Substitution, Leeds United. Joe Rodon replaces Jaka Bijol.",
+   "shortText": "Joe Rodon Substitution",
+   "period": {
+    "number": 2
+   },
+   "clock": {
+    "value": 2700.0,
+    "displayValue": "45'"
+   },
+   "scoringPlay": false,
+   "team": {
+    "id": "357",
+    "displayName": "Leeds United"
+   },
+   "participants": [
+    {
+     "athlete": {
+      "id": "232325",
+      "displayName": "Joe Rodon"
+     }
+    },
+    {
+     "athlete": {
+      "id": "274649",
+      "displayName": "Jaka Bijol"
+     }
+    }
+   ],
+   "shootout": false
+  },
+  {
+   "id": "50775059",
+   "type": {
+    "id": "76",
+    "text": "Substitution",
+    "type": "substitution"
+   },
+   "text": "Substitution, Leeds United. Anton Stach replaces Sean Longstaff.",
+   "shortText": "Anton Stach Substitution",
+   "period": {
+    "number": 2
+   },
+   "clock": {
+    "value": 2700.0,
+    "displayValue": "45'"
+   },
+   "scoringPlay": false,
+   "team": {
+    "id": "357",
+    "displayName": "Leeds United"
+   },
+   "participants": [
+    {
+     "athlete": {
+      "id": "304802",
+      "displayName": "Anton Stach"
+     }
+    },
+    {
+     "athlete": {
+      "id": "251658",
+      "displayName": "Sean Longstaff"
+     }
+    }
+   ],
+   "shootout": false
+  },
+  {
+   "id": "50775093",
+   "type": {
+    "id": "76",
+    "text": "Substitution",
+    "type": "substitution"
+   },
+   "text": "Substitution, Leeds United. Ethan Ampadu replaces Ao Tanaka.",
+   "shortText": "Ethan Ampadu Substitution",
+   "period": {
+    "number": 2
+   },
+   "clock": {
+    "value": 2700.0,
+    "displayValue": "45'"
+   },
+   "scoringPlay": false,
+   "team": {
+    "id": "357",
+    "displayName": "Leeds United"
+   },
+   "participants": [
+    {
+     "athlete": {
+      "id": "241317",
+      "displayName": "Ethan Ampadu"
+     }
+    },
+    {
+     "athlete": {
+      "id": "253173",
+      "displayName": "Ao Tanaka"
+     }
+    }
+   ],
+   "shootout": false
+  },
+  {
+   "id": "50774884",
+   "type": {
+    "id": "82",
+    "text": "Start 2nd Half",
+    "type": "start-2nd-half"
+   },
+   "period": {
+    "number": 2
+   },
+   "clock": {
+    "value": 2700.0,
+    "displayValue": "45'"
+   },
+   "scoringPlay": false,
+   "shootout": false
+  },
+  {
+   "id": "50775593",
+   "type": {
+    "id": "76",
+    "text": "Substitution",
+    "type": "substitution"
+   },
+   "text": "Substitution, Manchester United. Noussair Mazraoui replaces Diogo Dalot.",
+   "shortText": "Noussair Mazraoui Substitution",
+   "period": {
+    "number": 2
+   },
+   "clock": {
+    "value": 3590.0,
+    "displayValue": "60'"
+   },
+   "scoringPlay": false,
+   "team": {
+    "id": "360",
+    "displayName": "Manchester United"
+   },
+   "participants": [
+    {
+     "athlete": {
+      "id": "239350",
+      "displayName": "Noussair Mazraoui"
+     }
+    },
+    {
+     "athlete": {
+      "id": "238902",
+      "displayName": "Diogo Dalot"
+     }
+    }
+   ],
+   "shootout": false
+  },
+  {
+   "id": "50775594",
+   "type": {
+    "id": "76",
+    "text": "Substitution",
+    "type": "substitution"
+   },
+   "text": "Substitution, Manchester United. Bruno Fernandes replaces Bryan Mbeumo.",
+   "shortText": "Bruno Fernandes Substitution",
+   "period": {
+    "number": 2
+   },
+   "clock": {
+    "value": 3599.0,
+    "displayValue": "60'"
+   },
+   "scoringPlay": false,
+   "team": {
+    "id": "360",
+    "displayName": "Manchester United"
+   },
+   "participants": [
+    {
+     "athlete": {
+      "id": "124091",
+      "displayName": "Bruno Fernandes"
+     }
+    },
+    {
+     "athlete": {
+      "id": "271170",
+      "displayName": "Bryan Mbeumo"
+     }
+    }
+   ],
+   "shootout": false
+  },
+  {
+   "id": "50775595",
+   "type": {
+    "id": "76",
+    "text": "Substitution",
+    "type": "substitution"
+   },
+   "text": "Substitution, Manchester United. Jack Fletcher replaces Amad Diallo.",
+   "shortText": "Jack Fletcher Substitution",
+   "period": {
+    "number": 2
+   },
+   "clock": {
+    "value": 3609.0,
+    "displayValue": "61'"
+   },
+   "scoringPlay": false,
+   "team": {
+    "id": "360",
+    "displayName": "Manchester United"
+   },
+   "participants": [
+    {
+     "athlete": {
+      "id": "205081",
+      "displayName": "Jack Fletcher"
+     }
+    },
+    {
+     "athlete": {
+      "id": "291630",
+      "displayName": "Amad Diallo"
+     }
+    }
+   ],
+   "shootout": false
+  },
+  {
+   "id": "50775647",
+   "type": {
+    "id": "76",
+    "text": "Substitution",
+    "type": "substitution"
+   },
+   "text": "Substitution, Manchester United. Youri Tielemans replaces Tyler Fletcher.",
+   "shortText": "Youri Tielemans Substitution",
+   "period": {
+    "number": 2
+   },
+   "clock": {
+    "value": 3620.0,
+    "displayValue": "61'"
+   },
+   "scoringPlay": false,
+   "team": {
+    "id": "360",
+    "displayName": "Manchester United"
+   },
+   "participants": [
+    {
+     "athlete": {
+      "id": "193297",
+      "displayName": "Youri Tielemans"
+     }
+    },
+    {
+     "athlete": {
+      "id": "393138",
+      "displayName": "Tyler Fletcher"
+     }
+    }
+   ],
+   "shootout": false
+  },
+  {
+   "id": "50775648",
+   "type": {
+    "id": "76",
+    "text": "Substitution",
+    "type": "substitution"
+   },
+   "text": "Substitution, Manchester United. Luke Shaw replaces Harry Amass.",
+   "shortText": "Luke Shaw Substitution",
+   "period": {
+    "number": 2
+   },
+   "clock": {
+    "value": 3621.0,
+    "displayValue": "61'"
+   },
+   "scoringPlay": false,
+   "team": {
+    "id": "360",
+    "displayName": "Manchester United"
+   },
+   "participants": [
+    {
+     "athlete": {
+      "id": "167127",
+      "displayName": "Luke Shaw"
+     }
+    },
+    {
+     "athlete": {
+      "id": "356940",
+      "displayName": "Harry Amass"
+     }
+    }
+   ],
+   "shootout": false
+  },
+  {
+   "id": "50775649",
+   "type": {
+    "id": "76",
+    "text": "Substitution",
+    "type": "substitution"
+   },
+   "text": "Substitution, Manchester United. Dermot Mee replaces Senne Lammens.",
+   "shortText": "Dermot Mee Substitution",
+   "period": {
+    "number": 2
+   },
+   "clock": {
+    "value": 3622.0,
+    "displayValue": "61'"
+   },
+   "scoringPlay": false,
+   "team": {
+    "id": "360",
+    "displayName": "Manchester United"
+   },
+   "participants": [
+    {
+     "athlete": {
+      "id": "325550",
+      "displayName": "Dermot Mee"
+     }
+    },
+    {
+     "athlete": {
+      "id": "301425",
+      "displayName": "Senne Lammens"
+     }
+    }
+   ],
+   "shootout": false
+  },
+  {
+   "id": "50775596",
+   "type": {
+    "id": "76",
+    "text": "Substitution",
+    "type": "substitution"
+   },
+   "text": "Substitution, Manchester United. Matheus Cunha replaces Joshua Zirkzee.",
+   "shortText": "Matheus Cunha Substitution",
+   "period": {
+    "number": 2
+   },
+   "clock": {
+    "value": 3625.0,
+    "displayValue": "61'"
+   },
+   "scoringPlay": false,
+   "team": {
+    "id": "360",
+    "displayName": "Manchester United"
+   },
+   "participants": [
+    {
+     "athlete": {
+      "id": "259902",
+      "displayName": "Matheus Cunha"
+     }
+    },
+    {
+     "athlete": {
+      "id": "276327",
+      "displayName": "Joshua Zirkzee"
+     }
+    }
+   ],
+   "shootout": false
+  },
+  {
+   "id": "50776738",
+   "type": {
+    "id": "129",
+    "text": "Start Delay",
+    "type": "start-delay"
+   },
+   "text": "Delay in match (Manchester United).",
+   "period": {
+    "number": 2
+   },
+   "clock": {
+    "value": 5340.0,
+    "displayValue": "89'"
+   },
+   "scoringPlay": false,
+   "team": {
+    "id": "360",
+    "displayName": "Manchester United"
+   },
+   "shootout": false
+  },
+  {
+   "id": "50776737",
+   "type": {
+    "id": "129",
+    "text": "Start Delay",
+    "type": "start-delay"
+   },
+   "period": {
+    "number": 2
+   },
+   "clock": {
+    "value": 5340.0,
+    "displayValue": "89'"
+   },
+   "scoringPlay": false,
+   "team": {
+    "id": "357",
+    "displayName": "Leeds United"
+   },
+   "shootout": false
+  },
+  {
+   "id": "50776740",
+   "type": {
+    "id": "130",
+    "text": "End Delay",
+    "type": "end-delay"
+   },
+   "text": "Delay over. They are ready to continue.",
+   "period": {
+    "number": 2
+   },
+   "clock": {
+    "value": 5400.0,
+    "displayValue": "90'"
+   },
+   "scoringPlay": false,
+   "team": {
+    "id": "360",
+    "displayName": "Manchester United"
+   },
+   "shootout": false
+  },
+  {
+   "id": "50776741",
+   "type": {
+    "id": "130",
+    "text": "End Delay",
+    "type": "end-delay"
+   },
+   "period": {
+    "number": 2
+   },
+   "clock": {
+    "value": 5400.0,
+    "displayValue": "90'"
+   },
+   "scoringPlay": false,
+   "team": {
+    "id": "357",
+    "displayName": "Leeds United"
+   },
+   "shootout": false
+  },
+  {
+   "id": "50776787",
+   "type": {
+    "id": "83",
+    "text": "End Regular Time",
+    "type": "end-regular-time"
+   },
+   "period": {
+    "number": 2
+   },
+   "clock": {
+    "value": 5400.0,
+    "displayValue": "90'+1'"
+   },
+   "scoringPlay": false,
+   "shootout": false
+  },
+  {
+   "id": "50776835",
+   "type": {
+    "id": "88",
+    "text": "Start Shootout",
+    "type": "start-shootout"
+   },
+   "period": {
+    "number": 5
+   },
+   "clock": {
+    "value": 5400.0,
+    "displayValue": "90'"
+   },
+   "scoringPlay": false,
+   "shootout": false
+  },
+  {
+   "id": "50777001",
+   "type": {
+    "id": "89",
+    "text": "End Match",
+    "type": "end-match"
+   },
+   "text": "Penalty Shootout ends, Manchester United 1(5), Leeds United 1(4).",
+   "period": {
+    "number": 5
+   },
+   "clock": {
+    "value": 5990.0,
+    "displayValue": "100'"
+   },
+   "scoringPlay": false,
+   "shootout": false
+  }
+ ],
+ "commentary": [
+  {
+   "sequence": 1,
+   "play": {
+    "id": "50772886"
+   }
+  },
+  {
+   "sequence": 14,
+   "play": {
+    "id": "50773324"
+   }
+  },
+  {
+   "sequence": 26,
+   "play": {
+    "id": "50773827"
+   }
+  },
+  {
+   "sequence": 44,
+   "play": {
+    "id": "50774505"
+   }
+  },
+  {
+   "sequence": 45,
+   "play": {
+    "id": "50774882"
+   }
+  },
+  {
+   "sequence": 46,
+   "play": {
+    "id": "50774883"
+   }
+  },
+  {
+   "sequence": 47,
+   "play": {
+    "id": "50774982"
+   }
+  },
+  {
+   "sequence": 48,
+   "play": {
+    "id": "50774983"
+   }
+  },
+  {
+   "sequence": 49,
+   "play": {
+    "id": "50774984"
+   }
+  },
+  {
+   "sequence": 50,
+   "play": {
+    "id": "50774985"
+   }
+  },
+  {
+   "sequence": 51,
+   "play": {
+    "id": "50774997"
+   }
+  },
+  {
+   "sequence": 52,
+   "play": {
+    "id": "50774998"
+   }
+  },
+  {
+   "sequence": 53,
+   "play": {
+    "id": "50775059"
+   }
+  },
+  {
+   "sequence": 55,
+   "play": {
+    "id": "50775093"
+   }
+  },
+  {
+   "sequence": 56,
+   "play": {
+    "id": "50774829"
+   }
+  },
+  {
+   "sequence": 57,
+   "play": {
+    "id": "50774830"
+   }
+  },
+  {
+   "sequence": 58,
+   "play": {
+    "id": "50774831"
+   }
+  },
+  {
+   "sequence": 71,
+   "play": {
+    "id": "50775593"
+   }
+  },
+  {
+   "sequence": 72,
+   "play": {
+    "id": "50775594"
+   }
+  },
+  {
+   "sequence": 73,
+   "play": {
+    "id": "50775595"
+   }
+  },
+  {
+   "sequence": 74,
+   "play": {
+    "id": "50775647"
+   }
+  },
+  {
+   "sequence": 75,
+   "play": {
+    "id": "50775648"
+   }
+  },
+  {
+   "sequence": 76,
+   "play": {
+    "id": "50775649"
+   }
+  },
+  {
+   "sequence": 77,
+   "play": {
+    "id": "50775596"
+   }
+  },
+  {
+   "sequence": 99,
+   "play": {
+    "id": "50776738"
+   }
+  },
+  {
+   "sequence": 101,
+   "play": {
+    "id": "50776740"
+   }
+  },
+  {
+   "sequence": 104,
+   "text": "Goal! Manchester United 1, Leeds United 1(1). Dominic Calvert-Lewin (Leeds United) converts the penalty with a right footed shot to the high centre of the goal.",
+   "play": {
+    "id": "50776836",
+    "type": {
+     "id": "104",
+     "text": "Penalty - Scored",
+     "type": "penalty---scored"
+    },
+    "text": "Goal! Manchester United 1, Leeds United 1(1). Dominic Calvert-Lewin (Leeds United) converts the penalty with a right footed shot to the high centre of the goal.",
+    "shortText": "Dominic Calvert-Lewin Penalty - ",
+    "period": {
+     "number": 5
+    },
+    "clock": {
+     "value": 5507.0,
+     "displayValue": "92'"
+    },
+    "team": {
+     "displayName": "Leeds United"
+    },
+    "participants": [
+     {
+      "athlete": {
+       "displayName": "Dominic Calvert-Lewin"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "sequence": 105,
+   "text": "Goal! Manchester United 1(1), Leeds United 1(1). Luke Shaw (Manchester United) converts the penalty with a left footed shot to the top right corner.",
+   "play": {
+    "id": "50776838",
+    "type": {
+     "id": "104",
+     "text": "Penalty - Scored",
+     "type": "penalty---scored"
+    },
+    "text": "Goal! Manchester United 1(1), Leeds United 1(1). Luke Shaw (Manchester United) converts the penalty with a left footed shot to the top right corner.",
+    "shortText": "Luke Shaw Penalty - Scored",
+    "period": {
+     "number": 5
+    },
+    "clock": {
+     "value": 5546.0,
+     "displayValue": "93'"
+    },
+    "team": {
+     "displayName": "Manchester United"
+    },
+    "participants": [
+     {
+      "athlete": {
+       "displayName": "Luke Shaw"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "sequence": 106,
+   "text": "Penalty saved. Harry Wilson (Leeds United) left footed shot saved in the bottom right corner by Dermot Mee (Manchester United).",
+   "play": {
+    "id": "50776862",
+    "type": {
+     "id": "116",
+     "text": "Penalty - Saved",
+     "type": "penalty---saved"
+    },
+    "text": "Penalty saved. Harry Wilson (Leeds United) left footed shot saved in the bottom right corner by Dermot Mee (Manchester United).",
+    "shortText": "Harry Wilson Penalty - Saved",
+    "period": {
+     "number": 5
+    },
+    "clock": {
+     "value": 5585.0,
+     "displayValue": "94'"
+    },
+    "team": {
+     "displayName": "Leeds United"
+    },
+    "participants": [
+     {
+      "athlete": {
+       "displayName": "Harry Wilson"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "sequence": 107,
+   "text": "Goal! Manchester United 1(2), Leeds United 1(1). Matheus Cunha (Manchester United) converts the penalty with a right footed shot to the bottom right corner.",
+   "play": {
+    "id": "50776877",
+    "type": {
+     "id": "104",
+     "text": "Penalty - Scored",
+     "type": "penalty---scored"
+    },
+    "text": "Goal! Manchester United 1(2), Leeds United 1(1). Matheus Cunha (Manchester United) converts the penalty with a right footed shot to the bottom right corner.",
+    "shortText": "Matheus Cunha Penalty - Scored",
+    "period": {
+     "number": 5
+    },
+    "clock": {
+     "value": 5623.0,
+     "displayValue": "94'"
+    },
+    "team": {
+     "displayName": "Manchester United"
+    },
+    "participants": [
+     {
+      "athlete": {
+       "displayName": "Matheus Cunha"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "sequence": 108,
+   "text": "Goal! Manchester United 1(2), Leeds United 1(2). Anton Stach (Leeds United) converts the penalty with a right footed shot to the bottom left corner.",
+   "play": {
+    "id": "50776882",
+    "type": {
+     "id": "104",
+     "text": "Penalty - Scored",
+     "type": "penalty---scored"
+    },
+    "text": "Goal! Manchester United 1(2), Leeds United 1(2). Anton Stach (Leeds United) converts the penalty with a right footed shot to the bottom left corner.",
+    "shortText": "Anton Stach Penalty - Scored",
+    "period": {
+     "number": 5
+    },
+    "clock": {
+     "value": 5659.0,
+     "displayValue": "95'"
+    },
+    "team": {
+     "displayName": "Leeds United"
+    },
+    "participants": [
+     {
+      "athlete": {
+       "displayName": "Anton Stach"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "sequence": 109,
+   "text": "Goal! Manchester United 1(3), Leeds United 1(2). Jack Fletcher (Manchester United) converts the penalty with a left footed shot to the bottom right corner.",
+   "play": {
+    "id": "50776883",
+    "type": {
+     "id": "104",
+     "text": "Penalty - Scored",
+     "type": "penalty---scored"
+    },
+    "text": "Goal! Manchester United 1(3), Leeds United 1(2). Jack Fletcher (Manchester United) converts the penalty with a left footed shot to the bottom right corner.",
+    "shortText": "Jack Fletcher Penalty - Scored",
+    "period": {
+     "number": 5
+    },
+    "clock": {
+     "value": 5698.0,
+     "displayValue": "95'"
+    },
+    "team": {
+     "displayName": "Manchester United"
+    },
+    "participants": [
+     {
+      "athlete": {
+       "displayName": "Jack Fletcher"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "sequence": 110,
+   "text": "Goal! Manchester United 1(3), Leeds United 1(3). Wilfried Gnonto (Leeds United) converts the penalty with a right footed shot to the top left corner.",
+   "play": {
+    "id": "50776908",
+    "type": {
+     "id": "104",
+     "text": "Penalty - Scored",
+     "type": "penalty---scored"
+    },
+    "text": "Goal! Manchester United 1(3), Leeds United 1(3). Wilfried Gnonto (Leeds United) converts the penalty with a right footed shot to the top left corner.",
+    "shortText": "Wilfried Gnonto Penalty - Scored",
+    "period": {
+     "number": 5
+    },
+    "clock": {
+     "value": 5746.0,
+     "displayValue": "96'"
+    },
+    "team": {
+     "displayName": "Leeds United"
+    },
+    "participants": [
+     {
+      "athlete": {
+       "displayName": "Wilfried Gnonto"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "sequence": 111,
+   "text": "Penalty missed. Bruno Fernandes (Manchester United) right footed shot is close, but misses to the right.",
+   "play": {
+    "id": "50776942",
+    "type": {
+     "id": "115",
+     "text": "Penalty - Missed",
+     "type": "penalty---missed"
+    },
+    "text": "Penalty missed. Bruno Fernandes (Manchester United) right footed shot is close, but misses to the right.",
+    "shortText": "Bruno Fernandes Penalty - Missed",
+    "period": {
+     "number": 5
+    },
+    "clock": {
+     "value": 5791.0,
+     "displayValue": "97'"
+    },
+    "team": {
+     "displayName": "Manchester United"
+    },
+    "participants": [
+     {
+      "athlete": {
+       "displayName": "Bruno Fernandes"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "sequence": 112,
+   "text": "Goal! Manchester United 1(3), Leeds United 1(4). Noah Okafor (Leeds United) converts the penalty with a right footed shot to the top right corner.",
+   "play": {
+    "id": "50776947",
+    "type": {
+     "id": "104",
+     "text": "Penalty - Scored",
+     "type": "penalty---scored"
+    },
+    "text": "Goal! Manchester United 1(3), Leeds United 1(4). Noah Okafor (Leeds United) converts the penalty with a right footed shot to the top right corner.",
+    "shortText": "Noah Okafor Penalty - Scored",
+    "period": {
+     "number": 5
+    },
+    "clock": {
+     "value": 5846.0,
+     "displayValue": "98'"
+    },
+    "team": {
+     "displayName": "Leeds United"
+    },
+    "participants": [
+     {
+      "athlete": {
+       "displayName": "Noah Okafor"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "sequence": 113,
+   "text": "Goal! Manchester United 1(4), Leeds United 1(4). Youri Tielemans (Manchester United) converts the penalty with a right footed shot to the bottom left corner.",
+   "play": {
+    "id": "50776972",
+    "type": {
+     "id": "104",
+     "text": "Penalty - Scored",
+     "type": "penalty---scored"
+    },
+    "text": "Goal! Manchester United 1(4), Leeds United 1(4). Youri Tielemans (Manchester United) converts the penalty with a right footed shot to the bottom left corner.",
+    "shortText": "Youri Tielemans Penalty - Scored",
+    "period": {
+     "number": 5
+    },
+    "clock": {
+     "value": 5894.0,
+     "displayValue": "99'"
+    },
+    "team": {
+     "displayName": "Manchester United"
+    },
+    "participants": [
+     {
+      "athlete": {
+       "displayName": "Youri Tielemans"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "sequence": 114,
+   "text": "Penalty missed! Still Manchester United 1(4), Leeds United 1(4). James Justin (Leeds United) hits the bar with a right footed shot.",
+   "play": {
+    "id": "50776974",
+    "type": {
+     "id": "115",
+     "text": "Penalty - Missed",
+     "type": "penalty---missed"
+    },
+    "text": "Penalty missed! Still Manchester United 1(4), Leeds United 1(4). James Justin (Leeds United) hits the bar with a right footed shot.",
+    "shortText": "James Justin Penalty - Missed",
+    "period": {
+     "number": 5
+    },
+    "clock": {
+     "value": 5937.0,
+     "displayValue": "99'"
+    },
+    "team": {
+     "displayName": "Leeds United"
+    },
+    "participants": [
+     {
+      "athlete": {
+       "displayName": "James Justin"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "sequence": 115,
+   "text": "Goal! Manchester United 1(5), Leeds United 1(4). Noussair Mazraoui (Manchester United) converts the penalty with a right footed shot to the bottom left corner.",
+   "play": {
+    "id": "50776998",
+    "type": {
+     "id": "104",
+     "text": "Penalty - Scored",
+     "type": "penalty---scored"
+    },
+    "text": "Goal! Manchester United 1(5), Leeds United 1(4). Noussair Mazraoui (Manchester United) converts the penalty with a right footed shot to the bottom left corner.",
+    "shortText": "Noussair Mazraoui Penalty - Scor",
+    "period": {
+     "number": 5
+    },
+    "clock": {
+     "value": 5984.0,
+     "displayValue": "100'"
+    },
+    "team": {
+     "displayName": "Manchester United"
+    },
+    "participants": [
+     {
+      "athlete": {
+       "displayName": "Noussair Mazraoui"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "sequence": 116,
+   "play": {
+    "id": "50777001"
+   }
+  }
+ ],
+ "shootout": [
+  {
+   "id": "357",
+   "team": "Leeds United",
+   "shots": [
+    {
+     "id": "50776836",
+     "playerId": "197717",
+     "player": "Dominic Calvert-Lewin",
+     "shotNumber": 1,
+     "didScore": true
+    },
+    {
+     "id": "50776862",
+     "playerId": "194801",
+     "player": "Harry Wilson",
+     "shotNumber": 2,
+     "didScore": false
+    },
+    {
+     "id": "50776882",
+     "playerId": "304802",
+     "player": "Anton Stach",
+     "shotNumber": 3,
+     "didScore": true
+    },
+    {
+     "id": "50776908",
+     "playerId": "297784",
+     "player": "Wilfried Gnonto",
+     "shotNumber": 4,
+     "didScore": true
+    },
+    {
+     "id": "50776947",
+     "playerId": "270641",
+     "player": "Noah Okafor",
+     "shotNumber": 5,
+     "didScore": true
+    },
+    {
+     "id": "50776974",
+     "playerId": "231863",
+     "player": "James Justin",
+     "shotNumber": 6,
+     "didScore": false
+    }
+   ]
+  },
+  {
+   "id": "360",
+   "team": "Manchester United",
+   "shots": [
+    {
+     "id": "50776838",
+     "playerId": "167127",
+     "player": "Luke Shaw",
+     "shotNumber": 1,
+     "didScore": true
+    },
+    {
+     "id": "50776877",
+     "playerId": "259902",
+     "player": "Matheus Cunha",
+     "shotNumber": 2,
+     "didScore": true
+    },
+    {
+     "id": "50776883",
+     "playerId": "205081",
+     "player": "Jack Fletcher",
+     "shotNumber": 3,
+     "didScore": true
+    },
+    {
+     "id": "50776942",
+     "playerId": "124091",
+     "player": "Bruno Fernandes",
+     "shotNumber": 4,
+     "didScore": false
+    },
+    {
+     "id": "50776972",
+     "playerId": "193297",
+     "player": "Youri Tielemans",
+     "shotNumber": 5,
+     "didScore": true
+    },
+    {
+     "id": "50776998",
+     "playerId": "239350",
+     "player": "Noussair Mazraoui",
+     "shotNumber": 6,
+     "didScore": true
+    }
+   ]
+  }
+ ]
+}
