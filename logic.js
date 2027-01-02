@@ -175,14 +175,16 @@ const RANK = { live: 0, soon: 1, done: 2, off: 3 };
 const order = (a, b) =>
   RANK[a.state] - RANK[b.state] || a.kickoff.localeCompare(b.kickoff) || a.home.name.localeCompare(b.home.name);
 
-export function buildSections(matches, favourites) {
+// Followed competitions come straight after the followed teams, then competitions with a match in play.
+export function buildSections(matches, favourites, followed = new Set()) {
   const isFav = (m) => favourites.has(m.home.id) || favourites.has(m.away.id);
   const sections = [{ id: 'mine', name: 'My teams', matches: matches.filter(isFav).sort(order) }];
   const leagues = LEAGUES.map((l) => ({
     ...l, matches: matches.filter((m) => m.league === l.id && !isFav(m)).sort(order),
   }));
   const live = (s) => (s.matches.some((m) => m.state === 'live') ? 0 : 1);
-  return [...sections, ...leagues.sort((a, b) => live(a) - live(b))].filter((s) => s.matches.length);
+  const pinned = (s) => (followed.has(s.id) ? 0 : 1);
+  return [...sections, ...leagues.sort((a, b) => pinned(a) - pinned(b) || live(a) - live(b))].filter((s) => s.matches.length);
 }
 
 // Live, or due to have started: worth asking the feed about right now.

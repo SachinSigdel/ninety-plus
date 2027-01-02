@@ -1,5 +1,6 @@
 import * as L from './logic.js';
 import { parseSummary, parseEvents } from './match.js';
+import { createPhotos } from './photos.js';
 import { pitchDots, inkOn, statBars, playerNotes } from './pitch.js';
 import { setupLeague } from './leagueview.js';
 
@@ -19,6 +20,8 @@ const store = {
 const favourites = new Set(store.get('favourites', null) ?? ['360']);
 // Inside the iOS app, the followed teams are passed on so its home-screen widget can show their fixtures.
 // In a browser there is nobody listening and this does nothing.
+// Followed competitions: listed first on every day and in the Competitions list.
+const followed = new Set(store.get('leagues', []));
 const tellApp = () => { try { window.webkit?.messageHandlers?.bhakundo?.postMessage({ favourites: [...favourites] }); } catch {} };
 tellApp();
 
@@ -343,14 +346,16 @@ function render() {
   notice();
 
   const hero = L.pickHero(matches(), favourites);
-  const sections = L.buildSections(matches().filter((m) => m !== hero), favourites);
+  const sections = L.buildSections(matches().filter((m) => m !== hero), favourites, followed);
   // Blank only for a first load with nothing to show yet; later loads keep the message that is there.
   const view = sections.length || hero ? 'rows' : state.loading && !state.updated && !state.failed.length ? 'blank' : state.failed.length ? 'error' : 'none';
   const shows = JSON.stringify([view, hero, sections, L.LEAGUES]);
   // Every competition, playing today or not, with its fixtures, table and player stats one tap away.
   const competitions = () => el('section', { className: 'competitions' }, el('h2', {}, el('span', { textContent: 'Competitions' })),
-    el('div', { className: 'group' }, ...L.LEAGUES.filter((l) => !l.own).map((l) => {
-      const b = el('button', { className: 'comp', onclick: () => league.open(l.id) }, leagueLogo(l, 28), el('span', { textContent: l.name }), el('i', { ariaHidden: 'true', textContent: '›' }));
+    el('div', { className: 'group' }, ...L.LEAGUES.filter((l) => !l.own).sort((a, b) => Number(followed.has(b.id)) - Number(followed.has(a.id))).map((l) => {
+      const on = followed.has(l.id);
+      const b = el('button', { className: 'comp', onclick: () => league.open(l.id) }, leagueLogo(l, 28),
+        el('span', {}, l.name, on ? el('b', { className: 'pin', textContent: '★', ariaLabel: ', following' }) : null), el('i', { ariaHidden: 'true', textContent: '›' }));
       b.dataset.id = `league-${l.id}`;
       return b;
     })));
@@ -474,14 +479,23 @@ function marks(p) {
   return out;
 }
 
-function dot(d, kit) {
+function dot(d, team) {
+  const kit = team.color;
   const p = d.player;
   const label = [p.number, p.name, ...playerNotes(p)].filter(Boolean).join(', ');
   const shirt = el('b', { textContent: p.number });
   shirt.style.background = kit;
   shirt.style.color = inkOn(kit);
-  const n = el('div', { className: 'dot', role: 'img', ariaLabel: label },
-    el('span', { className: 'shirt' }, shirt, ...marks(p), p.off !== null ? el('i', { className: 'swap', textContent: '↓' }) : null),
+  // With a photo the number moves to a small tag in the kit colour.
+  const url = photoFor(p, team);
+  let pic = null;
+  if (url) {
+    pic = el('img', { alt: '', decoding: 'async', src: url });
+    pic.onerror = () => { pic.remove(); holder.classList.remove('has-photo'); };
+  }
+  const holder = el('span', { className: `shirt${url ? ' has-photo' : ''}` }, shirt, pic,
+    ...marks(p), p.off !== null ? el('i', { className: 'swap', textContent: '↓' }) : null);
+  const n = el('div', { className: 'dot', role: 'img', ariaLabel: label }, holder,
     el('span', { className: 'name', textContent: p.short }));
   n.style.left = `${d.x}%`; n.style.top = `${d.y}%`; n.style.width = `${d.width}%`;
   return n;
@@ -514,7 +528,19 @@ function face(p, team) {
   }
   return n;
 }
-let photoFor = () => null; // set once the photo source is wired in
+// Player photos are looked up by name, one every few seconds, and remembered for good; see photos.js.
+const photos = createPhotos();
+const club = (team) => ({ id: team.id, name: team.fullName, names: [team.name] });
+const photoFor = (p, team) => photos.photoUrl(p, club(team));
+let photoCount = 0; // goes up with every photo found, so the open lineups are drawn again
+function wantPhotos(m, home, away) {
+  const found = () => { photoCount++; if (state.openId === m.id && state.tab === 'lineups') drawSheet(); };
+  // Starters of both sides before either bench, so the pitch fills first.
+  for (const pick of [(s) => s.rows.flat(), (s) => s.bench]) {
+    if (home) photos.request(pick(home), club(m.home), found);
+    if (away) photos.request(pick(away), club(m.away), found);
+  }
+}
 
 function lineupsPanel(m, entry) {
   const data = entry?.data;
@@ -524,11 +550,12 @@ function lineupsPanel(m, entry) {
     if (!data) return [note('Loading lineups')];
     return [note(m.state === 'soon' ? 'Lineups aren’t out yet. They usually appear about an hour before kick-off.' : 'No lineups are available for this match.')];
   }
+  wantPhotos(m, home, away);
   const head = (team, side, where) => el('div', { className: `side-head ${where}` }, el('b', {}, jersey(team), team.fullName),
     el('span', { textContent: side ? [side.formation, side.confirmed ? '' : 'incomplete'].filter(Boolean).join(' · ') : 'lineup not available' }));
   // Each side is its own named group, so a screen reader says whose players follow.
   const starters = (team, side, end) => side && el('div', { role: 'group', ariaLabel: `${team.fullName} starters` },
-    ...pitchDots(side, end).map((d) => dot(d, team.color)));
+    ...pitchDots(side, end).map((d) => dot(d, team)));
   const pitch = el('div', { className: 'pitch', role: 'group', ariaLabel: 'Starting lineups' },
     el('i', { className: 'box top' }), el('i', { className: 'box bottom' }), el('i', { className: 'circle' }),
     starters(m.home, home, 'top'), starters(m.away, away, 'bottom'));
@@ -663,7 +690,7 @@ function drawSheet() {
   // The day list's notice is covered by this screen, so a score that has stopped updating says so here.
   const late = behind(m), at = held(m.id) ? updatedAt() : clock(league.loadedAt(m.league));
   const stale = late ? (at ? `last updated ${at}` : 'not up to date') : '';
-  const shows = JSON.stringify([m, stale, state.tab, favourites.has(m.home.id), favourites.has(m.away.id),
+  const shows = JSON.stringify([m, stale, state.tab, state.tab === 'lineups' ? photoCount : 0, favourites.has(m.home.id), favourites.has(m.away.id),
     entry?.data, entry?.failed, entry?.failed && entry.loading, catchingUp(entry)]);
   if (shows === sheetShows) return;
   sheetShows = shows;
@@ -737,6 +764,7 @@ function openSheet(id, kept = null) {
   syncDetails(true);
 }
 $('sheet').addEventListener('close', () => {
+  photos.clear();
   const id = state.openId;
   state.openId = state.open = null;
   stopDetails();
@@ -762,7 +790,12 @@ document.addEventListener('touchstart', () => {}, { passive: true });
 
 // Redraw everything: the pictures on screen depend on the kit list and on light or dark.
 const redraw = () => { listShows = sheetShows = null; render(); league.redraw(); };
-const league = setupLeague({ el, FEED, store, getJson, crest, leagueLogo, favourites, row: (m) => row(m, true), sheetOpen: () => Boolean(state.openId),
+const follow = { has: (id) => followed.has(id), toggle: (id) => {
+  followed.has(id) ? followed.delete(id) : followed.add(id);
+  store.set('leagues', [...followed]);
+  redraw();
+} };
+const league = setupLeague({ el, FEED, store, getJson, crest, leagueLogo, favourites, follow, row: (m) => row(m, true), sheetOpen: () => Boolean(state.openId),
   onMatches: () => { if (state.openId) { drawSheet(); syncDetails(); } } });
 fetch('kits.json').then((r) => (r.ok ? r.json() : {})).then((k) => { kits = k ?? {}; redraw(); }).catch(() => {});
 darkMode.addEventListener?.('change', redraw);

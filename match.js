@@ -384,7 +384,9 @@ function eventKind(play) {
   if (/^var/.test(type)) return 'var';
   if (/own-goal/.test(type)) return 'own-goal';
   if (/penalty.*scored/.test(type)) return 'penalty-goal';
-  if (/penalty.*(saved|missed)/.test(type)) return 'penalty-missed';
+  // 'Penalty - Saved', 'Penalty - Missed' and 'Penalty - Hit Woodwork' (Castellón v Albacete, 16 Dec 2026:
+  // 'Penalty missed! Still Castellón 3, Albacete 1. José Corpas (Albacete) hits the bar ...').
+  if (/penalty.*(saved|missed|woodwork)/.test(type) || (/^penalty/.test(type) && /^penalty (missed|saved)/i.test(text))) return 'penalty-missed';
   if (/^goal/.test(type)) return 'goal';
   // The feed has no type for a second yellow: it is a 'Red Card' whose sentence starts 'Second yellow card to'.
   if (/second-yellow/.test(type) || (/(red|yellow)-card/.test(type) && /^second yellow/i.test(text))) return 'second-yellow';
