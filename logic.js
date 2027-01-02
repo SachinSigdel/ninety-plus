@@ -218,13 +218,16 @@ export function pickHero(matches, favourites) {
   const league = (m) => LEAGUES.findIndex((l) => l.id === m.league);
   const byKickoff = (a, b) => a.kickoff.localeCompare(b.kickoff) || league(a) - league(b) || a.home.name.localeCompare(b.home.name);
   const favFirst = (a, b) => Number(fav(b)) - Number(fav(a)) || byKickoff(a, b);
-  const live = matches.filter((m) => m.state === 'live').sort(favFirst);
-  if (live.length) return live[0];
+  // A followed team's match is pinned to the top whatever else is on: in play first, then the next to
+  // start, then the latest one finished. Only with no followed team playing does another live match lead.
   const mine = matches.filter(fav);
+  const mineLive = mine.filter((m) => m.state === 'live').sort(byKickoff);
+  if (mineLive.length) return mineLive[0];
   const soon = mine.filter((m) => m.state === 'soon').sort(byKickoff);
   if (soon.length) return soon[0];
   const done = mine.filter((m) => m.state === 'done').sort(byKickoff);
-  return done[done.length - 1] ?? mine[0] ?? null;
+  if (mine.length) return done[done.length - 1] ?? mine[0];
+  return matches.filter((m) => m.state === 'live').sort(favFirst)[0] ?? null;
 }
 
 // The label in the corner of the scoreboard card. stale is the warning for a score that has stopped updating

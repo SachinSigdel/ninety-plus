@@ -1,5 +1,5 @@
 import * as L from './logic.js';
-import { parseSummary } from './match.js';
+import { parseSummary, parseEvents } from './match.js';
 import { pitchDots, inkOn, statBars, playerNotes } from './pitch.js';
 import { setupLeague } from './leagueview.js';
 
@@ -17,6 +17,10 @@ const store = {
 };
 // Until the user follows or unfollows anyone, Manchester United (their team) is followed.
 const favourites = new Set(store.get('favourites', null) ?? ['360']);
+// Inside the iOS app, the followed teams are passed on so its home-screen widget can show their fixtures.
+// In a browser there is nobody listening and this does nothing.
+const tellApp = () => { try { window.webkit?.messageHandlers?.bhakundo?.postMessage({ favourites: [...favourites] }); } catch {} };
+tellApp();
 
 const el = (tag, props = {}, ...kids) => {
   const n = Object.assign(document.createElement(tag), props);
@@ -391,6 +395,9 @@ function openMatch() {
   return state.open;
 }
 
+// A change here means the timeline loaded earlier is missing something: a goal or a card.
+const scoreOf = (m) => `${m.home.score}-${m.away.score}-${m.events.length}`;
+
 async function loadDetails(m) {
   const entry = details.get(m.id) ?? {};
   if (entry.loading) return;
@@ -402,13 +409,16 @@ async function loadDetails(m) {
   try {
     const r = await fetch(`${FEED}/${m.league}/summary?event=${encodeURIComponent(m.id)}`, { signal: ctl.signal, cache: 'no-store' });
     if (!r.ok) throw new Error(`HTTP ${r.status}`);
-    entry.data = parseSummary(await r.json(), m.home.id, m.away.id);
+    const json = await r.json();
+    entry.data = parseSummary(json, m.home.id, m.away.id);
+    entry.data.events = parseEvents(json, m.home.id, m.away.id);
     entry.failed = false;
     entry.at = Date.now();
   } catch { entry.failed = true; }
   clearTimeout(t);
   entry.loading = false;
   entry.state = m.state;
+  entry.score = scoreOf(m);
   if (state.openId === m.id) { drawSheet(); scheduleDetails(); }
 }
 
@@ -436,7 +446,7 @@ function syncDetails(reopened) {
   if (!m) return;
   const entry = details.get(m.id);
   const aged = reopened && (entry?.failed || (detailWait(m, entry) !== null && Date.now() - entry?.at > 20000));
-  if (!entry || (!entry.loading && (entry.state !== m.state || aged))) loadDetails(m);
+  if (!entry || (!entry.loading && (entry.state !== m.state || entry.score !== scoreOf(m) || aged))) loadDetails(m);
   else if (!detailTimer) scheduleDetails(); // keeps the repeat going, and starts it when lineups come due
 }
 
@@ -455,8 +465,10 @@ const older = (entry, what) => entry.failed ? note(`Couldn’t refresh. Showing 
 function marks(p) {
   const mark = (cls, label, text = '') => el('i', { className: `mark ${cls}`, role: 'img', ariaLabel: label, textContent: text });
   const out = [];
-  if (p.goals) out.push(mark('goal', p.goals > 1 ? `${p.goals} goals` : 'Goal', p.goals > 1 ? p.goals : ''));
-  if (p.ownGoals) out.push(mark('goal own', p.ownGoals > 1 ? `${p.ownGoals} own goals` : 'Own goal', 'OG'));
+  // One ball a goal, up to three; more than that is a ball and the number.
+  if (p.goals > 3) out.push(mark('goal', `${p.goals} goals`), el('i', { className: 'count', ariaHidden: 'true', textContent: p.goals }));
+  else for (let i = 0; i < p.goals; i++) out.push(mark('goal', 'Goal'));
+  for (let i = 0; i < p.ownGoals; i++) out.push(mark('goal own', 'Own goal'));
   if (p.yellow) out.push(mark('yellow', 'Yellow card'));
   if (p.red) out.push(mark('red', 'Sent off'));
   return out;
@@ -475,15 +487,34 @@ function dot(d, kit) {
   return n;
 }
 
-function benchList(team, side) {
-  if (!side?.bench.length) return null;
+// The two benches side by side: home on the left, away on the right, each in the feed's order
+// (those who came on first). Each side is its own list, so a screen reader reads one team at a time.
+function benches(m, home, away) {
+  if (!home?.bench.length && !away?.bench.length) return null;
   const moves = (p, on, off) => [p.on === null ? null : `${on} ${p.on}`.trim(), p.off === null ? null : `${off} ${p.off}`.trim()].filter(Boolean);
-  return el('section', { className: 'bench' }, el('h3', { textContent: `${team.name} substitutes` }),
-    el('ul', {}, ...side.bench.map((p) => el('li', { className: p.on === null ? 'unused' : '' },
-      el('span', { className: 'num', textContent: p.number }),
-      el('span', { className: 'who', textContent: p.name }, ...marks(p)),
-      el('span', { className: 'min', textContent: moves(p, '↑', '↓').join(' '), ariaLabel: moves(p, 'came on', 'went off').join(', ') || 'not used' })))));
+  const column = (team, side, where) => el('div', { className: `bench-side ${where}` },
+    el('h4', {}, crest(team, 20), team.name),
+    side?.bench.length ? el('ul', { ariaLabel: `${team.fullName} substitutes` }, ...side.bench.map((p) => el('li', { className: p.on === null ? 'unused' : '' },
+      face(p, team),
+      el('span', { className: 'who' }, el('span', { className: 'nm', textContent: p.short || p.name, title: p.name }),
+        el('small', {}, el('span', { textContent: moves(p, '↑', '↓').join(' '), ariaLabel: moves(p, 'came on', 'went off').join(', ') || 'not used' }), ...marks(p))))))
+      : el('p', { className: 'none', textContent: 'No substitutes listed' }));
+  return el('section', { className: 'bench' }, el('h3', { textContent: 'Substitutes' }),
+    el('div', { className: 'bench-cols' }, column(m.home, home, 'home'), column(m.away, away, 'away')));
 }
+
+// A player's picture where there is one, over the shirt number it replaces.
+function face(p, team) {
+  const n = el('span', { className: 'face' }, el('b', { textContent: p.number, ariaHidden: 'true' }));
+  const url = photoFor(p, team);
+  if (url) {
+    const img = el('img', { alt: '', loading: 'lazy', decoding: 'async', src: url });
+    img.onerror = () => img.remove();
+    n.append(img);
+  }
+  return n;
+}
+let photoFor = () => null; // set once the photo source is wired in
 
 function lineupsPanel(m, entry) {
   const data = entry?.data;
@@ -506,7 +537,7 @@ function lineupsPanel(m, entry) {
     head(m.home, home, 'top'), pitch, head(m.away, away, 'bottom'),
     el('p', { className: 'key' }, el('i', { className: 'mark goal' }), 'Goal', el('i', { className: 'mark yellow' }), 'Yellow', el('i', { className: 'mark red' }), 'Red',
       el('i', { className: 'swap', textContent: '↓' }), 'Went off', el('i', { className: 'swap', textContent: '↑' }), 'Came on'),
-    benchList(m.home, home), benchList(m.away, away),
+    benches(m, home, away),
   ];
 }
 
@@ -536,25 +567,82 @@ function statsPanel(m, entry) {
   ];
 }
 
-function timelinePanel(m) {
-  const word = { goal: 'Goal', yellow: 'Yellow card', red: 'Red card' };
-  const events = m.events.map((e) => {
-    const away = e.teamId === m.away.id;
-    const who = away ? m.away.name : e.teamId === m.home.id ? m.home.name : '';
-    // The feed credits an own goal to the side that benefits.
-    const info = e.note === 'own goal' ? (who ? `Own goal, counts for ${who}` : 'Own goal') : [word[e.kind], e.note].filter(Boolean).join(', ');
-    const what = el('span', { className: 'ev' }, el('i', { className: `mark ${e.kind}`, ariaHidden: 'true' }),
-      el('span', {}, e.player || word[e.kind], el('small', { textContent: info }), who ? el('span', { className: 'sr', textContent: `, ${who}` }) : null));
-    // Without a team from the feed the event goes on neither side, rather than be shown as the home team's.
-    if (!who) return el('li', { className: 'unsided' }, el('span', { className: 'min', textContent: e.minute }), what);
-    return el('li', { className: away ? 'away' : 'home' }, away ? el('span') : what, el('span', { className: 'min', textContent: e.minute }), away ? what : el('span'));
-  });
-  const empty = m.state === 'soon' ? 'Goals and cards appear here once the match starts.'
+// The timeline. The full one (assists, substitutions, penalties, VAR, the halves) comes with the match details;
+// until those have loaded, and for matches the feed has no details for, goals and cards from the scores are shown.
+function timelinePanel(m, entry) {
+  const full = entry?.data?.events ?? [];
+  const events = full.length ? full.map((e) => fullEvent(m, e)) : m.events.map((e) => plainEvent(m, e));
+  const empty = m.state === 'soon' ? 'Goals, cards and substitutions appear here once the match starts.'
     : L.started(m) ? 'No goals or cards.' : null;
   return [
     events.length ? el('div', { className: 'sides', ariaHidden: 'true' }, el('span', {}, crest(m.home, 24), m.home.name), el('span', {}, m.away.name, crest(m.away, 24))) : null,
     events.length ? el('ul', { className: 'events' }, ...events) : empty && note(empty),
+    !full.length && events.length && entry?.loading ? note('Loading the full timeline') : null,
   ];
+}
+
+// One line of the timeline on its team's side of the minute column.
+function sided(side, minute, what, who) {
+  if (who) what.append(el('span', { className: 'sr', textContent: `, ${who}` }));
+  // Without a team from the feed the event goes on neither side, rather than be shown as the home team's.
+  if (!who) return el('li', { className: 'unsided' }, el('span', { className: 'min', textContent: minute }), what);
+  const away = side === 'away';
+  return el('li', { className: away ? 'away' : 'home' }, away ? el('span') : what, el('span', { className: 'min', textContent: minute }), away ? what : el('span'));
+}
+
+function plainEvent(m, e) {
+  const word = { goal: 'Goal', yellow: 'Yellow card', red: 'Red card' };
+  const away = e.teamId === m.away.id;
+  const who = away ? m.away.name : e.teamId === m.home.id ? m.home.name : '';
+  // The feed credits an own goal to the side that benefits.
+  const info = e.note === 'own goal' ? (who ? `Own goal, counts for ${who}` : 'Own goal') : [word[e.kind], e.note].filter(Boolean).join(', ');
+  const what = el('span', { className: 'ev' }, el('i', { className: `mark ${e.kind}`, ariaHidden: 'true' }),
+    el('span', {}, e.player || word[e.kind], el('small', { textContent: info })));
+  return sided(away ? 'away' : 'home', e.minute, what, who);
+}
+
+const cap = (t) => t.charAt(0).toUpperCase() + t.slice(1);
+function fullEvent(m, e) {
+  const who = e.side === 'home' ? m.home.name : e.side === 'away' ? m.away.name : '';
+  if (e.kind === 'period') {
+    return el('li', { className: 'period' }, el('span', { textContent: [e.note, e.score.replace('-', ' - ')].filter(Boolean).join(' · ') }));
+  }
+  const icon = (cls, text = '') => el('i', { className: cls, ariaHidden: 'true', textContent: text });
+  const line = (main, ...small) => el('span', {}, main, ...small.filter(Boolean).map((t) => el('small', { textContent: t })));
+  const extra = (skip) => e.note.split(', ').filter((n) => n && n !== skip).map(cap).join(', ');
+  let mark, text;
+  if (e.kind === 'goal' || e.kind === 'penalty-goal') {
+    mark = icon('mark goal');
+    text = line(e.player || 'Goal', e.other ? `Assist: ${e.other}` : '', extra() || (e.other ? '' : 'Goal'));
+  } else if (e.kind === 'own-goal') {
+    mark = icon('mark goal own');
+    text = line(e.player || 'Own goal', who ? `Own goal, counts for ${who}` : 'Own goal');
+  } else if (e.kind === 'penalty-missed') {
+    mark = icon('mark miss');
+    text = line(e.player || 'Penalty', extra() || 'Penalty missed', e.other ? `Saved by ${e.other}` : '');
+  } else if (e.kind === 'shootout-goal' || e.kind === 'shootout-missed') {
+    const scored = e.kind === 'shootout-goal';
+    mark = icon(scored ? 'mark goal' : 'mark miss');
+    text = line(e.player || 'Penalty', [scored ? 'Scored' : cap(e.note || 'missed'), e.score.replace('-', ' - ')].filter(Boolean).join(' · '));
+  } else if (e.kind === 'yellow' || e.kind === 'red' || e.kind === 'second-yellow') {
+    mark = e.kind === 'second-yellow' ? el('span', { className: 'two', ariaHidden: 'true' }, icon('mark yellow'), icon('mark red')) : icon(`mark ${e.kind}`);
+    const word = { yellow: 'Yellow card', red: 'Red card', 'second-yellow': 'Second yellow, sent off' }[e.kind];
+    text = line(e.player || word, [word, extra('second yellow')].filter(Boolean).join(' · '));
+  } else if (e.kind === 'sub') {
+    mark = icon('mark sub', '⇅');
+    text = el('span', {}, el('span', { className: 'on' }, el('span', { className: 'sr', textContent: 'On: ' }), e.player || 'Substitution'),
+      e.other ? el('small', { className: 'off' }, el('span', { className: 'sr', textContent: 'off: ' }), e.other) : null,
+      e.note ? el('small', { textContent: cap(e.note) }) : null);
+  } else {
+    mark = icon('mark var', 'VAR');
+    text = line(e.player || cap(e.note.replace(/^VAR:\s*/, '')) || 'VAR check', e.player ? cap(e.note.replace(/^VAR:\s*/, '')) : '');
+  }
+  const goal = e.kind === 'goal' || e.kind === 'penalty-goal' || e.kind === 'own-goal';
+  const what = el('span', { className: `ev${goal ? ' scored' : ''}` }, mark, text);
+  const minute = goal && e.score ? el('span', { className: 'min goal' }, el('b', { textContent: e.score.replace('-', ' - ') }), el('small', { textContent: e.minute })) : null;
+  const li = sided(e.side, e.minute, what, who);
+  if (minute) li.querySelector('.min').replaceWith(minute);
+  return li;
 }
 
 const TABS = [['timeline', 'Timeline'], ['lineups', 'Lineups'], ['stats', 'Stats']];
@@ -587,6 +675,7 @@ function drawSheet() {
       onclick: () => {
         on ? favourites.delete(t.id) : favourites.add(t.id);
         store.set('favourites', [...favourites]);
+        tellApp();
         // Friendlies are kept for followed teams only, so a newly followed team's are asked for again.
         const own = Object.keys(state.parts).filter((k) => L.LEAGUES.some((l) => l.own && k.startsWith(`${l.id}:`)));
         if (!on && own.length) { for (const k of own) delete state.parts[k]; reload(); }
@@ -611,7 +700,7 @@ function drawSheet() {
     pickTab(TABS[(i + step + TABS.length) % TABS.length][0]);
     sheet.querySelector(`#tab-${state.tab}`).focus();
   };
-  const body = state.tab === 'lineups' ? lineupsPanel(m, entry) : state.tab === 'stats' ? statsPanel(m, entry) : timelinePanel(m);
+  const body = state.tab === 'lineups' ? lineupsPanel(m, entry) : state.tab === 'stats' ? statsPanel(m, entry) : timelinePanel(m, entry);
   const panel = el('div', { id: 'panel', role: 'tabpanel', className: `panel ${state.tab}` }, ...body);
   panel.setAttribute('aria-labelledby', `tab-${state.tab}`);
   sheet.replaceChildren(
