@@ -1,0 +1,442 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="js-widget-title" content="Ninety Plus">
+<title>Ninety Plus widget</title>
+<!--
+  The next matches of the followed teams, drawn as a picture by the iOS app Widget Web (JS-Widgets).
+  widget.html?teams=360,86   ESPN team ids (360, Manchester United, when absent)
+  widget.html?teams=360&n=3  at most 3 rows under the featured match
+  This page stands alone on purpose: no modules, no fonts, no libraries.
+-->
+<style>
+:root {
+  --bg: #0e0f1a; --row: #181a29; --line: #2a2c40; --text: #f4f0e6; --dim: #a3a1b8;
+  --live: #ffb938; --on-live: #1d1400;
+  --display: ui-rounded, -apple-system, system-ui, sans-serif;
+  color-scheme: dark;
+  font: 13px/1.25 -apple-system, system-ui, sans-serif;
+}
+@media (prefers-color-scheme: light) {
+  :root {
+    --bg: #f2f1ec; --row: #ffffff; --line: #e2e0d8; --text: #17161f; --dim: #62607a;
+    --live: #a84a06; --on-live: #ffffff;
+    color-scheme: light;
+  }
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { width: 100%; height: 100%; overflow: hidden; background: var(--bg); color: var(--text); -webkit-text-size-adjust: 100%; }
+body { display: flex; align-items: center; justify-content: center; }
+ul { list-style: none; }
+b { font-weight: 600; }
+
+/* small, 157 x 157: the featured match alone */
+#w { width: 100%; height: 100%; padding: 11px 12px; display: flex; overflow: hidden; }
+.feat { flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: space-between; }
+.comp { font-size: 10.5px; color: var(--dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.duel { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: start; column-gap: 2px; }
+.club { display: flex; flex-direction: column; align-items: center; gap: 5px; min-width: 0; }
+.club b { display: block; max-width: 100%; font-size: 11.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mid { display: flex; flex-direction: column; align-items: center; justify-content: center; min-width: 14px; height: 46px; }
+.vs { font-size: 11px; font-weight: 400; color: var(--dim); }
+.score { font: 800 18px/1 var(--display); font-variant-numeric: tabular-nums; color: var(--live); white-space: nowrap; }
+.score.wide { font-size: 13px; } /* double figures, between two crests */
+.midwhen { display: none; }
+.when { display: flex; align-items: baseline; justify-content: space-between; gap: 6px; min-width: 0; }
+.day { flex: 0 1 auto; min-width: 0; font-size: 11px; color: var(--dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.kick { flex: none; font: 700 18px/1.1 var(--display); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.pill { flex: none; padding: 2px 9px; border-radius: 10px; background: var(--live); color: var(--on-live); font-size: 11px; font-weight: 700; }
+
+/* a crest, over the club's initials until (or unless) the picture arrives */
+.crest { position: relative; flex: none; display: flex; align-items: center; justify-content: center; width: 46px; height: 46px;
+  border-radius: 50%; background: var(--line); color: var(--dim); font-size: 12px; font-weight: 700; letter-spacing: 0.02em; overflow: hidden; }
+.crest img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; opacity: 0; }
+.crest.has-img { background: none; color: transparent; border-radius: 0; }
+.crest.has-img img { opacity: 1; }
+
+.rows { display: none; }
+.rows li { display: flex; align-items: center; gap: 8px; height: 40px; border-top: 1px solid var(--line); }
+.rows li:first-child { border-top: 0; }
+.rows .crest { width: 24px; height: 24px; font-size: 8px; letter-spacing: 0; }
+.who { flex: 1; min-width: 0; }
+.who b, .who small { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.who small, .at small { font-size: 10.5px; color: var(--dim); }
+.at { flex: none; text-align: right; white-space: nowrap; }
+.at b, .at small { display: block; font-variant-numeric: tabular-nums; }
+.at .on { color: var(--live); font-weight: 700; }
+.note { margin: auto; max-width: 100%; text-align: center; color: var(--dim); font-size: 12px; }
+
+/* medium, 348 x 157: the featured match on the left, the next ones on the right */
+@media (min-width: 260px) {
+  .feat { flex: 0 0 130px; }
+  .rows { display: block; flex: 1; min-width: 0; margin-left: 10px; padding-left: 10px; border-left: 1px solid var(--line); overflow: hidden; }
+  .rows li { gap: 6px; }
+  .rows .crest { width: 22px; height: 22px; }
+  .at b { font-size: 12px; }
+}
+/* large, 348 x 351: the featured match across the top, the next ones below */
+@media (min-width: 260px) and (min-height: 260px) {
+  #w { flex-direction: column; padding: 13px 14px 8px; }
+  .feat { flex: none; display: block; padding-bottom: 12px; border-bottom: 1px solid var(--line); }
+  .comp { text-align: center; font-size: 11.5px; margin-bottom: 9px; }
+  .duel { column-gap: 8px; }
+  .club b { font-size: 14px; }
+  .crest { width: 54px; height: 54px; font-size: 14px; }
+  .mid { height: 54px; min-width: 84px; }
+  .vs, .when { display: none; }
+  .score, .score.wide { font-size: 30px; margin-bottom: 5px; }
+  .midwhen { display: flex; flex-direction: column; align-items: center; gap: 2px; }
+  .midwhen .kick { font-size: 26px; }
+  .midwhen .day { font-size: 12px; }
+  .rows { flex: 1; min-height: 0; margin: 0; padding: 0; border-left: 0; }
+  .rows li { gap: 8px; }
+  .rows .crest { width: 24px; height: 24px; }
+  .at b { font-size: 13px; }
+}
+/* an ordinary browser window: show the large widget at its real size */
+@media (min-width: 500px), (min-height: 500px) {
+  #w { width: 348px; height: 351px; border: 1px solid var(--line); border-radius: 22px; }
+}
+</style>
+</head>
+<body>
+<div id="w"></div>
+<script>
+/* pure:start — no page, no network; the tests run this part under node */
+var FEED = 'https://site.api.espn.com/apis/site/v2/sports/soccer/all/teams/';
+var IMAGES = 'https://a.espncdn.com';
+var LOGOS = IMAGES + '/i/teamlogos/';
+var MINUTE = 60000;
+// A match is taken to be over this long after kick-off when there is no fresh word from the feed.
+var RUNS_FOR = 150 * MINUTE;
+
+// ?teams=360,86 → ['360', '86']; anything that is not a number is ignored.
+function teamIds(search) {
+  var out = [];
+  var raw = /[?&]teams=([^&#]*)/.exec(search || '');
+  var text = raw ? raw[1] : '';
+  try { text = decodeURIComponent(text); } catch (e) { text = ''; }
+  text.split(/[^0-9]+/).forEach(function (id) {
+    if (id && out.indexOf(id) < 0 && out.length < 6) out.push(id);
+  });
+  return out.length ? out : ['360'];
+}
+function maxRows(search) {
+  var raw = /[?&]n=(\d+)/.exec(search || '');
+  return raw ? Math.min(8, Number(raw[1])) : 5;
+}
+
+var str = function (v) { return typeof v === 'string' || typeof v === 'number' ? String(v) : ''; };
+function side(c) {
+  var t = (c && typeof c.team === 'object' && c.team) || {};
+  var logos = Array.isArray(t.logos) ? t.logos : [];
+  var goals = c && c.score && (c.score.displayValue != null ? c.score.displayValue : c.score.value);
+  return {
+    id: str(t.id),
+    n: str(t.shortDisplayName) || str(t.displayName) || str(t.abbreviation) || '?',
+    a: str(t.abbreviation) || (str(t.shortDisplayName) || str(t.displayName) || '?').slice(0, 3).toUpperCase(),
+    l: str(logos[0] && logos[0].href),
+    d: logos.some(function (x) { return x && Array.isArray(x.rel) && x.rel.indexOf('dark') >= 0; }) ? 1 : 0,
+    g: str(goals),
+  };
+}
+// One team's schedule from the feed → the matches in the widget's own short form.
+function parse(feed) {
+  var out = [];
+  (feed && Array.isArray(feed.events) ? feed.events : []).forEach(function (e) {
+    var c = e && Array.isArray(e.competitions) && e.competitions[0];
+    var at = Date.parse(e && e.date);
+    var both = c && Array.isArray(c.competitors) ? c.competitors.filter(function (x) { return x && typeof x === 'object'; }) : [];
+    if (both.length < 2 || isNaN(at) || !str(e.id)) return; // one odd entry is left out, the rest still count
+    var home = both.filter(function (x) { return x.homeAway === 'home'; })[0] || both[0];
+    var away = both.filter(function (x) { return x !== home; })[0];
+    var type = (c.status && c.status.type) || {};
+    var league = e.league || {};
+    out.push({
+      id: str(e.id), at: at, tv: e.timeValid === false ? 0 : 1,
+      st: type.state === 'in' || type.state === 'post' ? type.state : 'pre',
+      comp: str(league.abbreviation) || str(league.name) || str(e.season && e.season.displayName).replace(/^\d{4}(-\d{2,4})?\s+/, ''),
+      h: side(home), a: side(away),
+    });
+  });
+  return out;
+}
+// The matches still to show: in progress first, then upcoming by kick-off, each once.
+// fresh says the states were just read from the feed; saved ones are judged by the clock instead.
+function upcoming(lists, now, fresh) {
+  var seen = {};
+  var out = [];
+  lists.forEach(function (list) {
+    (list || []).forEach(function (m) {
+      if (!m || seen[m.id]) return;
+      seen[m.id] = 1;
+      var st = m.st;
+      if (fresh) {
+        if (st === 'pre' && m.at < now - RUNS_FOR) return; // listed as coming but long past: called off
+      } else if (m.at <= now) {
+        if (m.at < now - RUNS_FOR) return;
+        // kicked off since it was saved; the saved score, if any, is the last one known
+        if (st !== 'in') { m = copy(m); m.st = 'in'; m.h.g = ''; m.a.g = ''; }
+        st = 'in';
+      }
+      if (st === 'post') return;
+      out.push(m);
+    });
+  });
+  return out.sort(function (x, y) {
+    return (x.st === 'in' ? 0 : 1) - (y.st === 'in' ? 0 : 1) || x.at - y.at || (x.id < y.id ? -1 : 1);
+  });
+}
+function copy(m) { return JSON.parse(JSON.stringify(m)); }
+// The fixtures feed drops a match at some point after kick-off. If a saved match of this team should be
+// under way and the feed no longer lists it, the full schedule is worth one more request.
+function wantsResults(saved, fresh, teamId, now) {
+  return (saved || []).some(function (m) {
+    return m.at <= now && m.at > now - RUNS_FOR && (m.h.id === teamId || m.a.id === teamId)
+      && !(fresh || []).some(function (f) { return f.id === m.id; });
+  });
+}
+
+var dayKey = function (d) { return d.getFullYear() * 10000 + d.getMonth() * 100 + d.getDate(); };
+// Today, Tomorrow, or "Thu 7 Jan", on the device's own calendar.
+function dayLabel(at, now) {
+  var d = new Date(at);
+  var t = new Date(now);
+  if (dayKey(d) === dayKey(t)) return 'Today';
+  if (dayKey(d) === dayKey(new Date(t.getFullYear(), t.getMonth(), t.getDate() + 1))) return 'Tomorrow';
+  return d.toLocaleDateString([], { weekday: 'short', day: 'numeric', month: 'short' }).replace(/,/g, '');
+}
+function timeLabel(m) {
+  if (!m.tv) return 'TBC';
+  var text = new Date(m.at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  // a 12-hour clock is wide enough without its leading zero
+  return /[a-z]/i.test(text) ? text.replace(/^0/, '') : text;
+}
+var scoreLabel = function (m) { return m.h.g !== '' && m.a.g !== '' ? m.h.g + '\u2013' + m.a.g : ''; };
+// The feed's image host resizes crests; any other https picture is used as it is.
+function crestUrl(team, px, dark) {
+  var logo = team.l || '';
+  if (logo.indexOf(LOGOS) === 0 && /\/500\/[\w-]+\.png$/.test(logo)) {
+    var path = logo.slice(IMAGES.length);
+    return IMAGES + '/combiner/i?img=' + (dark && team.d ? path.replace('/500/', '/500-dark/') : path) + '&h=' + px + '&w=' + px;
+  }
+  return /^https:\/\//.test(logo) ? logo : '';
+}
+// How a row names its match. With one team followed: the opponent, "v" at home and "at" away.
+// With several: both names. alt is the short form for when the first does not fit.
+function rowText(m, mine) {
+  var homeMine = mine.indexOf(m.h.id) >= 0;
+  var awayMine = mine.indexOf(m.a.id) >= 0;
+  if (mine.length === 1 && homeMine !== awayMine) {
+    var other = homeMine ? m.a : m.h;
+    var word = homeMine ? 'v ' : 'at ';
+    return { text: word + other.n, alt: word + other.a, crest: other };
+  }
+  return { text: m.h.n + ' v ' + m.a.n, alt: m.h.a + ' v ' + m.a.a, crest: awayMine && !homeMine ? m.a : m.h };
+}
+// The saved list, small enough to fit in a cookie as well.
+function pack(list, max) {
+  return JSON.stringify(list.slice(0, max).map(function (m) {
+    var t = function (s) { return [s.id, s.n, s.a, s.l.indexOf(LOGOS) === 0 ? '~' + s.l.slice(LOGOS.length) : s.l, s.d, s.g]; };
+    return [m.id, m.at, m.tv, m.st, m.comp, t(m.h), t(m.a)];
+  }));
+}
+function unpack(text) {
+  var t = function (s) { return { id: str(s[0]), n: str(s[1]) || '?', a: str(s[2]) || '?', l: str(s[3]).charAt(0) === '~' ? LOGOS + str(s[3]).slice(1) : str(s[3]), d: s[4] ? 1 : 0, g: str(s[5]) }; };
+  try {
+    return JSON.parse(text).filter(function (m) { return Array.isArray(m) && typeof m[1] === 'number' && Array.isArray(m[5]) && Array.isArray(m[6]); })
+      .map(function (m) { return { id: str(m[0]), at: m[1], tv: m[2] ? 1 : 0, st: m[3] === 'in' ? 'in' : 'pre', comp: str(m[4]), h: t(m[5]), a: t(m[6]) }; });
+  } catch (e) { return []; }
+}
+/* pure:end */
+
+(function () {
+  'use strict';
+  var started = Date.now();
+  var ready = false;
+  // Widget Web asks this until it answers 0, then takes its picture. 14 s is the longest the page can need
+  // (8 s for the feed, 3 s for crests); past that the picture is taken of whatever is drawn.
+  window.__wweb2WaitMillisecondsToWidgetIsReady = function () {
+    return ready || Date.now() - started > 14000 ? 0 : 250;
+  };
+  window.__wweb2JsWidgetTitle = function () { return 'Ninety Plus'; };
+  var log = function (text) { try { if (typeof window.__wweb2Log === 'function') window.__wweb2Log('ninety-plus: ' + text); } catch (e) { /* no log to write to */ } };
+
+  var mine = teamIds(location.search);
+  var rowsWanted = maxRows(location.search);
+  var KEY = 'np-widget:' + mine.join(',');
+  var root = document.getElementById('w');
+  var shown = null; // { list, note } as last drawn, for a redraw when the size changes
+  var pending = 0;  // crest pictures still on their way
+  var drawn = 0;
+
+  function el(tag, cls, text) {
+    var n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text != null) n.textContent = text;
+    for (var i = 3; i < arguments.length; i++) if (arguments[i]) n.appendChild(arguments[i]);
+    return n;
+  }
+  var dark = function () { try { return window.matchMedia('(prefers-color-scheme: dark)').matches; } catch (e) { return true; } };
+  function crest(team, px) {
+    var box = el('span', 'crest', team.a.slice(0, 3));
+    var url = crestUrl(team, px, dark());
+    if (!url) return box;
+    var img = new Image();
+    var turn = drawn;
+    var settle = function () { if (turn === drawn) { pending--; settled(); } };
+    pending++;
+    img.alt = '';
+    img.onload = function () { box.classList.add('has-img'); settle(); };
+    img.onerror = function () { if (img.parentNode) img.parentNode.removeChild(img); settle(); };
+    img.src = url;
+    box.appendChild(img);
+    return box;
+  }
+  // A name that does not fit gets smaller, then shorter; the stylesheet's ellipsis is the last resort.
+  function fit(node) {
+    // measured to the fraction of a point: the whole-number widths hide an overflow of less than one
+    var over = function () {
+      if (node.scrollWidth > node.clientWidth) return true;
+      var text = document.createRange();
+      text.selectNodeContents(node);
+      return text.getBoundingClientRect().width > node.getBoundingClientRect().width + 0.02;
+    };
+    var shrink = function () {
+      var size = parseFloat(getComputedStyle(node).fontSize) || 12;
+      var least = Math.max(9, size - 2.5);
+      while (over() && size > least) { size -= 0.5; node.style.fontSize = size + 'px'; }
+    };
+    shrink();
+    if (over() && node.dataset.alt) { node.style.fontSize = ''; node.textContent = node.dataset.alt; shrink(); }
+  }
+  function name(text, alt) { var b = el('b', null, text); b.dataset.fit = '1'; if (alt && alt !== text) b.dataset.alt = alt; return b; }
+
+  function featured(m, now) {
+    var live = m.st === 'in';
+    var score = live ? scoreLabel(m) : '';
+    var when = live ? [el('span', 'pill', 'Live')] : [el('span', 'day', dayLabel(m.at, now)), el('b', 'kick', timeLabel(m))];
+    var midwhen = live ? [el('span', 'pill', 'Live')] : [el('b', 'kick', timeLabel(m)), el('span', 'day', dayLabel(m.at, now))];
+    return el('section', 'feat', null,
+      el('div', 'comp', m.comp),
+      el('div', 'duel', null,
+        el('div', 'club', null, crest(m.h, 168), name(m.h.n, m.h.a)),
+        el('div', 'mid', null, score ? el('b', score.length > 3 ? 'score wide' : 'score', score) : el('span', 'vs', 'v'), el('span', 'midwhen', null, midwhen[0], midwhen[1])),
+        el('div', 'club', null, crest(m.a, 168), name(m.a.n, m.a.a))),
+      el('div', 'when', null, when[0], when[1]));
+  }
+  function row(m, now) {
+    var r = rowText(m, mine);
+    var live = m.st === 'in';
+    var at = live
+      ? el('div', 'at', null, el('b', 'on', scoreLabel(m) || 'Live'), scoreLabel(m) ? el('small', null, 'Live') : null)
+      : el('div', 'at', null, el('b', null, timeLabel(m)), el('small', null, dayLabel(m.at, now)));
+    return el('li', null, null, crest(r.crest, 72), el('div', 'who', null, name(r.text, r.alt), el('small', null, m.comp)), at);
+  }
+  function draw(list, note) {
+    shown = { list: list, note: note };
+    drawn++;
+    pending = 0;
+    var now = Date.now();
+    root.textContent = '';
+    if (!list.length) { root.appendChild(el('p', 'note', note)); return; }
+    root.appendChild(featured(list[0], now));
+    var rows = el('ul', 'rows');
+    root.appendChild(rows);
+    // the small widget has no rows: their crests are not fetched for nothing
+    if (getComputedStyle(rows).display !== 'none') list.slice(1, 1 + rowsWanted).forEach(function (m) { rows.appendChild(row(m, now)); });
+    // only whole rows: the ones the widget has no room for are taken away
+    while (rows.lastChild && rows.clientHeight && rows.scrollHeight > rows.clientHeight + 0.5) rows.removeChild(rows.lastChild);
+    Array.prototype.forEach.call(root.querySelectorAll('[data-fit]'), fit);
+    // the day keeps its room: a long time of day gives way first
+    var day = root.querySelector('.when .day');
+    var kick = root.querySelector('.when .kick');
+    for (var size = 18; day && kick && day.scrollWidth > day.clientWidth && size > 13; size -= 0.5) kick.style.fontSize = size + 'px';
+  }
+
+  // The last good list, kept for a launch with no connection. Widget Web shares cookies between its
+  // widgets and the app, so a cookie backs up the local store.
+  function save(list) {
+    try { localStorage.setItem(KEY, pack(list, 10)); } catch (e) { /* private mode or full */ }
+    try {
+      var name = 'npw' + mine.join('_');
+      var end = ';path=' + location.pathname + ';SameSite=Lax';
+      // every cookie travels with each request for this page, so only the two newest other sets of teams are kept
+      document.cookie.split('; ').map(function (c) { return c.split('=')[0]; })
+        .filter(function (c) { return /^npw[\d_]+$/.test(c) && c !== name; }).slice(0, -2)
+        .forEach(function (c) { document.cookie = c + '=;max-age=0' + end; });
+      document.cookie = name + '=' + encodeURIComponent(pack(list, 4)) + ';max-age=2592000' + end;
+    } catch (e) { /* no cookies */ }
+  }
+  function saved() {
+    var list = [];
+    try { list = unpack(localStorage.getItem(KEY) || ''); } catch (e) { /* no store */ }
+    if (list.length) return list;
+    try {
+      var hit = new RegExp('(?:^|; )npw' + mine.join('_') + '=([^;]*)').exec(document.cookie);
+      return hit ? unpack(decodeURIComponent(hit[1])) : [];
+    } catch (e) { return []; }
+  }
+
+  // One team's schedule; null when it cannot be had within 8 s.
+  function schedule(id, fixtures) {
+    var stop = typeof AbortController === 'function' ? new AbortController() : null;
+    var timer;
+    var late = new Promise(function (done) { timer = setTimeout(function () { if (stop) stop.abort(); done(null); }, 8000); });
+    var get = fetch(FEED + id + '/schedule' + (fixtures ? '?fixture=true' : ''), { signal: stop ? stop.signal : undefined, credentials: 'omit' })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (json) { return json && Array.isArray(json.events) ? parse(json) : null; })
+      .catch(function () { return null; });
+    return Promise.race([get, late]).then(function (list) { clearTimeout(timer); return list; });
+  }
+
+  var finished = false; // the last draw has been made
+  function settled() {
+    if (!finished || pending > 0 || ready) return;
+    // one more moment so the last crest is painted before the picture is taken
+    setTimeout(function () { ready = true; }, 60);
+  }
+  function finish(list, note) {
+    try { draw(list, note); } catch (e) { log('draw failed: ' + e); }
+    finished = true;
+    settled();
+    setTimeout(function () { ready = true; }, 3000); // crests that neither load nor fail
+  }
+
+  function load() {
+    var before = saved();
+    var now = Date.now();
+    var kept = upcoming([before], now, false);
+    if (kept.length) draw(kept, ''); // something to look at while the feed answers
+    return Promise.all(mine.map(function (id) { return schedule(id, true); })).then(function (lists) {
+      now = Date.now();
+      var again = mine.filter(function (id, i) { return lists[i] && wantsResults(before, lists[i], id, now); });
+      return Promise.all(again.map(function (id) { return schedule(id, false); })).then(function (more) {
+        var got = lists.filter(Boolean);
+        more.forEach(function (list) { if (list) got.push(list.filter(function (m) { return m.st === 'in'; })); });
+        if (got.length < lists.length) log((lists.length - got.length) + ' of ' + lists.length + ' schedules did not load');
+        if (!got.length) return finish(upcoming([before], Date.now(), false), 'Couldn\u2019t load fixtures');
+        // a team whose schedule failed keeps its saved matches
+        var failed = mine.filter(function (id, i) { return !lists[i]; });
+        var old = before.filter(function (m) { return failed.indexOf(m.h.id) >= 0 || failed.indexOf(m.a.id) >= 0; });
+        var list = upcoming(got, now, true).concat(upcoming([old], now, false));
+        list = upcoming([list], now, true);
+        if (!failed.length || list.length) save(list);
+        finish(list, 'No fixtures scheduled');
+      });
+    });
+  }
+
+  window.addEventListener('resize', function () { try { if (shown) { draw(shown.list, shown.note); settled(); } } catch (e) { /* keep the last picture */ } });
+  try {
+    load().catch(function (e) { log('load failed: ' + e); finish(upcoming([saved()], Date.now(), false), 'Couldn\u2019t load fixtures'); });
+  } catch (e) {
+    log('start failed: ' + e);
+    try { finish(upcoming([saved()], Date.now(), false), 'Couldn\u2019t load fixtures'); } catch (e2) { ready = true; }
+  }
+})();
+</script>
+</body>
+</html>
